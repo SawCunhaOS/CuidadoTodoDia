@@ -10,23 +10,29 @@ dialog[data-variant="sheet"] { width: 100%; max-width: 100%; max-height: calc(10
 dialog[data-variant="sheet"][open] { display: flex; flex-direction: column; }
 dialog.sheet--full { height: calc(100dvh - 24px); }
 .sheet__close { position: absolute; top: 14px; right: max(var(--gutter), env(safe-area-inset-right)); z-index: 2; }
-.sheet__body { flex: 1; min-height: 0; display: grid; align-content: start; gap: var(--space-md); padding: 18px max(var(--gutter), env(safe-area-inset-right)) calc(var(--space-lg) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--space-2xl) 6rem; }
-.sheet__body > h2, .sheet__body > .stack > h2, .sheet__body > .settings > h2 { min-height: 36px; margin: 0; padding-right: 56px; align-content: center; }
-.sheet__back { justify-self: start; margin: -6px 0 -8px -8px; }
+.sheet__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-md); padding: 0 max(var(--gutter), env(safe-area-inset-right)) calc(var(--space-lg) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 6rem; }
+/* columns, not grids, so the title can stay on top for the whole form, and the buttons at the end */
+.sheet__body > *, .entry > *, .entry__form > *, .meds-form > *, .sheet__body > .stack > *, .settings > * { flex: none; min-width: 0; }
+.sheet__body > .stack, .settings { display: flex; flex-direction: column; gap: var(--space-md); }
+/* title and person stay in sight, over an opaque strip as wide as the sheet; the close button lives on it */
+.sheet__body > h2, .sheet__body > .stack > h2, .settings > h2, .entry__head { position: sticky; top: 0; z-index: 1; min-height: 62px; margin: 0 calc(-1 * var(--gutter)) -8px; padding: 18px calc(var(--gutter) + 56px) 8px var(--gutter); background: var(--color-paper); overflow-wrap: anywhere; }
+.sheet__back { align-self: flex-start; margin: 14px 0 -26px -8px; }
 .sheet__back .icon { rotate: 180deg; }
 
 /* entry forms: values first, details folded, saving always in reach */
-.entry, .entry__form { display: grid; align-content: start; gap: var(--space-md); }
+.entry, .entry__form { display: flex; flex-direction: column; gap: var(--space-md); }
+.sheet__body > .entry, .sheet__body > .meds-form { flex: 1 0 auto; }
+.entry > .entry__form { flex: 1 0 auto; }
 .entry > .form-grid { gap: var(--space-md); }
-.entry__head { position: relative; display: grid; gap: var(--space-3xs); padding-right: 56px; }
+.entry__head { display: grid; gap: var(--space-3xs); align-content: start; }
 .entry__head h2 { margin: 0; }
 .entry__who { font-size: var(--text-sm); color: var(--color-muted); }
 .entry__step { font-size: var(--text-sm); font-weight: 500; color: var(--color-accent-deep); }
-.entry__guide { justify-self: start; margin-left: calc(-1 * var(--space-xs)); }
+.entry__guide { align-self: flex-start; margin-left: calc(-1 * var(--space-xs)); }
 .entry fieldset > .help, .entry__values + .help { margin-top: var(--space-xs); }
 .entry__values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-sm); }
 .entry__values:has(.field__error) { align-items: start; }
-.entry__single { max-width: 12rem; }
+.entry__single { width: min(12rem, 100%); }
 .reading input { min-height: 64px; font: 700 1.75rem/1 var(--font-display); }
 .entry fieldset > .field__error { margin-top: var(--space-xs); }
 .entry__done { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin: 0; padding: 0; list-style: none; color: var(--color-ink-2); }
@@ -38,13 +44,13 @@ dialog.sheet--full { height: calc(100dvh - 24px); }
 .entry__more .icon { transition: rotate var(--dur-short) var(--ease-out); }
 .entry__more[aria-expanded="true"] .icon { rotate: 180deg; }
 .entry__extras { display: grid; gap: var(--space-lg); }
-.entry__note > summary { padding-block: var(--space-sm); cursor: pointer; font-size: var(--text-sm); color: var(--color-ink-2); }
+.entry__note > summary { font-size: var(--text-sm); color: var(--color-ink-2); }
 .series-avg { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-input); background: var(--color-accent-soft); }
 .checklist { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-xs); }
 .when__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-sm); padding-left: var(--space-md); border-radius: var(--radius-input); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); font-size: var(--text-sm); }
 .when__fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-sm); }
 /* the save button stays in view while the form scrolls under it */
-.sheet__body .form-actions { position: sticky; bottom: calc(-1 * var(--space-lg) - env(safe-area-inset-bottom)); z-index: 1; margin: 0 calc(-1 * var(--gutter)) calc(-1 * var(--space-lg) - env(safe-area-inset-bottom)); padding: var(--space-sm) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom)); background: var(--color-paper); border-top: 1px solid var(--color-rule); }
+.sheet__body .form-actions { position: sticky; bottom: calc(-1 * var(--space-lg) - env(safe-area-inset-bottom)); z-index: 1; margin: auto calc(-1 * var(--gutter)) calc(-1 * var(--space-lg) - env(safe-area-inset-bottom)); padding: var(--space-sm) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom)); background: var(--color-paper); border-top: 1px solid var(--color-rule); }
 .form-actions .btn { min-height: 52px; font-size: var(--text-md); }
 .form-actions .btn--primary { flex: 1; }
 
@@ -61,7 +67,8 @@ dialog.sheet--full { height: calc(100dvh - 24px); }
 /* the day's doses, to log or undo */
 .doses { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
 .doses li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
-.doses li > p:first-child { flex: 1 1 12rem; }
+.doses li > p:first-child { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
+.doses li[data-quiet] strong { font-weight: 500; }
 .doses li:focus { outline: none; }
 .doses small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
 .doses__extra { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-muted); }
@@ -72,12 +79,13 @@ dialog.sheet--full { height: calc(100dvh - 24px); }
 .dose-form__time { max-width: 14rem; }
 
 /* settings, profiles and reminders */
-.settings { display: grid; gap: var(--space-md); }
+/* a text button on its own lines up with the text */
+.settings__block > .btn--text, .profile-row > .btn--text, .todo__notices li > .btn--text { margin-left: calc(-1 * var(--space-xs)); }
 .settings__block { display: grid; gap: var(--space-xs); justify-items: start; padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .profile-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); align-items: end; padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
 .profile-row > .btn { justify-self: start; }
 .profile-row--new { border: 0; }
-.profile-more summary { min-height: 44px; align-content: center; cursor: pointer; font-size: var(--text-sm); color: var(--color-ink-2); }
+.profile-more summary { font-size: var(--text-sm); color: var(--color-ink-2); }
 .rem-status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); align-items: center; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-input); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .rem-status[data-on="true"] { background: var(--color-accent-soft); box-shadow: none; }
 .rem-status > svg { align-self: start; margin-top: 0.15em; color: var(--color-accent-deep); }
@@ -88,10 +96,7 @@ dialog.sheet--full { height: calc(100dvh - 24px); }
 .rem-time { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; gap: var(--space-sm); align-items: center; padding-bottom: var(--space-xs); border-bottom: 1px solid var(--color-rule); }
 .rem-time label { display: grid; font-weight: 500; }
 .rem-calendar { border-top: 1px solid var(--color-rule); }
-.rem-calendar > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
-.rem-calendar > summary::-webkit-details-marker { display: none; }
-.rem-calendar > summary svg { transition: rotate var(--dur-short) var(--ease-out); }
-.rem-calendar[open] > summary svg { rotate: 90deg; }
+.rem-calendar > summary { min-height: 48px; font-weight: 500; }
 
 /* first-visit welcome: the whole screen on a phone */
 .welcome { display: grid; gap: var(--space-sm); min-height: calc(100dvh - 2 * var(--space-lg)); align-content: center; }
@@ -105,10 +110,10 @@ dialog:has(.welcome) { width: 100%; max-width: 100%; height: 100dvh; max-height:
 .welcome__dots li[data-on="true"] { width: 24px; background: var(--color-accent); }
 
 /* a phone on its side: the save bar gives its height back to the fields */
-@media screen and (max-height: 30rem) { .sheet__body .form-actions { padding-block: var(--space-2xs) calc(var(--space-2xs) + env(safe-area-inset-bottom)); } .form-actions .btn { min-height: 44px; } }
+@media screen and (max-height: 30rem) { .sheet__body > h2, .sheet__body > .stack > h2, .settings > h2, .entry__head { min-height: 52px; padding-top: 10px; } .sheet__close { top: 4px; } .entry__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); } .sheet__body .form-actions { padding-block: var(--space-2xs) calc(var(--space-2xs) + env(safe-area-inset-bottom)); } .form-actions .btn { min-height: 44px; } }
 
 @media (prefers-reduced-motion: reduce) {
   /* keep the state change, drop the travel */
   dialog[open] { animation-name: fade !important; }
-  .fold__btn .icon, .entry__more .icon, .rem-calendar > summary svg { transition: none; }
+  .fold__btn .icon, summary .icon, .entry__more .icon { transition: none; }
 }

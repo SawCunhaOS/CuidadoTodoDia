@@ -1,5 +1,5 @@
 /* Paper: the page only, no bars, sheets or controls. Loaded last. The entries stay a table, with up to 200 rows. */
-.side, .skip, .toasts, dialog, .filters, .segments, .history__tools, .fold__btn, .notice:not(.notice--ro), .no-print, .entries__more, .entries td[data-kind="act"], .entries td[data-kind="open"], .register, .actions, .ask, .meds__stock .btn, .care__add, .shift__toggle, .shift__btn, .todo { display: none !important; }
+.side, .skip, .toasts, dialog, .filters, .segments, .history__tools, .fold__btn, .notice:not(.notice--ro), .no-print, .entries__more, .entries td[data-kind="act"], .entries td[data-kind="open"], .register, .actions, .links, .ask, .meds__stock .btn, .care__add, .shift__toggle, .shift__btn, .todo { display: none !important; }
 .print-only { display: block; }
 body { font-size: 11pt; background: none; }
 main { display: block; padding: 0; }

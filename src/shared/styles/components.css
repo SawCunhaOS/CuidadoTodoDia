@@ -15,6 +15,9 @@
 label.btn:has(+ input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .btn--round:hover { background: var(--color-accent-soft); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+/* text buttons wrap together, after the filled ones, and line up with the text above them */
+.links { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-left: calc(-1 * var(--space-xs)); }
+.actions:has(> .links) { column-gap: var(--space-md); }
 .icon { flex: none; }
 
 /* fields */
@@ -33,11 +36,20 @@ input:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: var(--space-xs); }
 .check { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; }
-.check input { width: 20px; height: 20px; flex: none; accent-color: var(--color-accent); }
+/* drawn here because the browser's own box, unmarked in dark mode, looks disabled */
+.check input { appearance: none; flex: none; display: grid; place-content: center; width: 22px; height: 22px; margin: 0 var(--space-3xs); border: 2px solid var(--color-muted); border-radius: 6px; background: var(--color-surface); }
+.check input:checked { border-color: var(--color-accent); background: var(--color-accent); }
+.check input:checked::before { content: ""; width: 12px; height: 12px; background: var(--color-accent-ink); clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 18%, 84% 4%, 40% 70%); }
+.check input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.check > span { min-width: 0; overflow-wrap: anywhere; }
+.check small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+@media (forced-colors: active) { .check input { appearance: auto; } }
 /* two columns, in source order: what the eye reads is what the keyboard and the screen reader follow */
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
 .form-grid .span-3 { grid-column: 1 / -1; }
 .form-grid .span-2 { grid-column: span 2; }
+/* narrow phones: one field per line, so no choice is cut; hours still fit two by two */
+@media screen and (max-width: 22.5rem) { .form-grid:not(.form-grid--times) { grid-template-columns: minmax(0, 1fr); } .form-grid .span-2 { grid-column: auto; } }
 .form-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-lg); }
 .dialog-actions { justify-content: flex-end; }
 .dialog-actions.dialog-actions--start { justify-content: flex-start; margin-top: var(--space-sm); }
@@ -106,8 +118,15 @@ legend { padding: 0; margin-bottom: var(--space-xs); }
 /* closed, it keeps its width: a chart inside is already drawn when it opens or goes to paper */
 .fold[data-open="false"] > .fold__body { height: 0; padding: 0; overflow: hidden; visibility: hidden; }
 
+/* the browser's own fold, with the same arrow */
+summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 44px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary .icon { transition: rotate var(--dur-short) var(--ease-out); }
+details[open] > summary .icon { rotate: 180deg; }
+
 /* severity pill; the colour always comes with its text */
 .badge { display: inline-block; padding: var(--space-2xs) 11px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; background: var(--sev-0-bg); color: var(--sev-0-ink); }
+.badge[data-nowrap] { white-space: nowrap; }
 .badge[data-sev="low"] { background: var(--sev-low-bg); color: var(--sev-low-ink); }
 .badge[data-sev="1"] { background: var(--sev-1-bg); color: var(--sev-1-ink); }
 .badge[data-sev="2"] { background: var(--sev-2-bg); color: var(--sev-2-ink); }

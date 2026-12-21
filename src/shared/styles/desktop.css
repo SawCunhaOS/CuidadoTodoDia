@@ -46,6 +46,7 @@ main { width: 100%; max-width: var(--content); gap: 20px; padding: 30px var(--gu
 .todo__card .dose-actions .btn { flex: none; }
 .todo__notices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
 .todo__notices li:nth-child(2) { border-top: 0; }
+.todo__notices li:only-child { grid-column: 1 / -1; }
 
 /* the grid: labels in the margin, shifts as columns, pressure, glucose and doses as rows */
 .organiser { grid-template-columns: 116px repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(104px, auto) minmax(104px, auto); gap: 2px 14px; }
@@ -88,15 +89,17 @@ main { width: 100%; max-width: var(--content); gap: 20px; padding: 30px var(--gu
 .register .kinds__item .icon { width: 26px; height: 26px; }
 .register .kinds__text { flex: 1; min-width: 0; }
 .register .kinds__text strong { font: 600 var(--text-md)/1.3 var(--font-body); letter-spacing: 0; }
-.weight dl { display: flex; }
+.weight dl { display: flex; justify-content: space-between; }
 .weight dl > div { display: block; }
 @media (max-width: 84.99rem) { .register h2 { display: none; } }
 @media (max-width: 71.99rem) { .shift__head h2 { font-size: 1.125rem; } .organiser { grid-template-columns: 100px repeat(3, minmax(0, 1fr)); column-gap: 10px; } .shift .shift__head, .shift__body > .shift__row, .shift__doses { padding-inline: 14px; } }
 @media (min-width: 85rem) {
-  .today { grid-template-columns: minmax(0, 1fr) clamp(17.5rem, 20vw, 21.5rem); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--gutter); }
+  .today { grid-template-columns: minmax(0, 1fr) clamp(17.5rem, 20vw, 21.5rem); grid-template-rows: repeat(3, auto) 1fr; column-gap: var(--gutter); }
   .today > * { grid-column: 1; }
   .today__day, .today > .fold, .today > .site-note { order: 0; }
   .today__aside { grid-area: 1 / 2 / -1; display: grid; align-content: start; gap: 26px; padding-top: 6px; }
+  /* the caveat goes to the foot of the side column: a day with notices still fits the screen */
+  .today > .site-note { grid-area: auto / 2; grid-row: 1 / -1; align-self: end; }
   .register .kinds { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .register .kinds__item { gap: 14px; padding: var(--space-xs) var(--space-md); }
   .register .kinds__plus { display: grid; }
@@ -108,13 +111,9 @@ main { width: 100%; max-width: var(--content); gap: 20px; padding: 30px var(--gu
 /* forms: a panel on the right, the day still in sight beside it */
 dialog[data-variant="sheet"], dialog.sheet--full { width: 28rem; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-radius: 0; box-shadow: var(--shadow-dialog); }
 dialog[data-variant="sheet"]::backdrop { background: color-mix(in oklab, var(--backdrop) 60%, transparent); }
-.sheet__close { top: 24px; right: 28px; }
-.sheet__body { padding: 28px 28px var(--space-lg); }
-.sheet__body > .entry, .entry__form { grid-template-rows: auto; align-content: stretch; }
-.sheet__body:has(> .entry) { align-content: stretch; }
-.entry:has(> .form-actions), .entry__form { display: flex; flex-direction: column; }
-.entry:has(> .entry__form) { display: flex; flex-direction: column; }
-.entry__form { flex: 1; }
+.sheet__close { top: 22px; right: 28px; }
+.sheet__body { --gutter: 28px; padding: 0 28px var(--space-lg); }
+.sheet__body > h2, .sheet__body > .stack > h2, .settings > h2, .entry__head { padding-top: 26px; min-height: 74px; }
 .sheet__body .form-actions { margin: auto -28px calc(-1 * var(--space-lg)); padding: var(--space-md) 28px var(--space-lg); }
 .entry__head h2 { font-size: 1.75rem; }
 .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -132,24 +131,27 @@ dialog[data-variant="sheet"]::backdrop { background: color-mix(in oklab, var(--b
 .history > .entries { grid-column: 1; }
 .history__sheet-btn { display: none; }
 .history > .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr) auto; gap: var(--space-sm); align-items: end; }
+/* narrower, the search goes to a second line and the period keeps its number of days */
+@media (max-width: 79.99rem) { .history > .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } .history > .filters > :nth-child(5) { grid-column: span 3; } }
 .history > .segments { justify-self: start; min-width: 34rem; }
 .history__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .answer { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-xl); align-items: start; }
 .answer > :not(.chart) { grid-column: 1; }
-.answer > .chart { grid-area: 1 / 2 / span 3; }
-.figures { display: grid; gap: var(--space-md); }
+.answer > .chart { grid-area: 1 / 2 / span 5; }
+.answer .figures { display: grid; gap: var(--space-md); }
 .chart__box { height: 260px; }
 .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .entries table { display: table; }
 .entries thead { display: table-header-group; }
 .entries thead th { position: sticky; top: 0; z-index: 1; background: var(--color-paper); }
 .entries tbody { display: table-row-group; }
-.entries__day { display: table-row; position: static; }
+.entries__day, .entries__day[data-single] { display: table-row; position: static; }
+.entries__date { display: none; }
 .entries__day th { display: table-cell; }
 .entries__row { display: table-row; }
 .entries tr.entries__late { display: none; }
 .entries td, .entries td[data-kind="more"], .entries td[data-kind="act"], .entries__row[data-open="true"] td[data-kind="more"]:not([data-none]), .entries__row[data-open="true"] td[data-kind="act"] { display: table-cell; max-width: 28ch; padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
-.entries td[data-kind="main"] { font-size: var(--text-lg); white-space: nowrap; }
+.entries td[data-kind="main"] { font-size: var(--text-lg); }
 .entries td[data-kind="main"][data-text] { white-space: normal; }
 .entries td[data-kind="tag"] { text-align: left; }
 .entries td[data-kind="more"]::before { content: none; }
@@ -162,7 +164,7 @@ dialog[data-variant="sheet"]::backdrop { background: color-mix(in oklab, var(--b
 /* Report: the document in the centre, its actions beside it */
 .report-page { grid-template-columns: minmax(0, 1fr) 18rem; column-gap: var(--gutter); align-items: start; }
 .report-page > .notice { grid-column: 1 / -1; }
-.report-tools { grid-column: 2; position: sticky; top: 30px; }
+.report-tools { display: grid; align-items: stretch; grid-column: 2; position: sticky; top: 30px; }
 .report-tools .btn { width: 100%; }
 .report-sheet { grid-column: 1; grid-row: 1; }
 .report-page:has(> .notice) .report-sheet { grid-row: 2; }
