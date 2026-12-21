@@ -164,7 +164,7 @@ a.notice-line:hover .notice-line__text { text-decoration: underline; text-underl
   .entries thead { display: none; }
   .entries__day, .entries__day th { display: block; }
   .entries__day { position: sticky; top: calc(var(--appbar-h) + env(safe-area-inset-top)); z-index: 1; background: var(--color-paper); }
-  .entries__row { position: relative; display: grid; grid-template-columns: 10px auto minmax(0, 1fr) auto 24px; align-items: center; gap: 0 var(--space-sm); min-height: 56px; border-bottom: 1px solid var(--color-rule); }
+  .entries__row { position: relative; display: grid; grid-template-columns: 10px auto minmax(min-content, 1fr) fit-content(11rem) 24px; align-items: center; gap: 0 10px; min-height: 56px; border-bottom: 1px solid var(--color-rule); }
   .entries td { padding: 0; border: 0; }
   .entries__day[data-single] { display: none; }
   .entries td[data-kind="time"] { min-width: 44px; line-height: 1.3; }
