@@ -3,16 +3,16 @@ import { TURNO_KEYS, type Turno } from '@/shared/lib/clinical';
 import { useI18n } from '@/shared/i18n';
 import { TimeField } from '@/shared/ui/DateField';
 import { Icon } from '@/shared/ui/Icon';
-import { installed, isIOS } from '@/features/install/InstallBanner';
+import { installed, isIOS } from '@/features/install/InstallButton';
 import { CalendarExport } from './CalendarExport';
 import { reminderReach } from './lib/reach';
 
-interface Props { reminders: Record<Turno, string>; onChange: (r: Record<Turno, string>) => void; onClose: () => void }
+interface Props { reminders: Record<Turno, string>; onChange: (r: Record<Turno, string>) => void; }
 
 type Perm = NotificationPermission | 'unsupported';
 
 /** Permission first (nothing rings without it), then the three shift times, saved as typed; the calendar file folds below. */
-export function RemindersDialog({ reminders, onChange, onClose }: Props) {
+export function RemindersDialog({ reminders, onChange }: Props) {
   const { t, f } = useI18n(), R = t.reminders;
   const [perm, setPerm] = useState<Perm>(() => ('Notification' in window ? Notification.permission : 'unsupported'));
   const [saved, setSaved] = useState('');
@@ -25,8 +25,8 @@ export function RemindersDialog({ reminders, onChange, onClose }: Props) {
   }
 
   return (
-    <div className="stack">
-      <h2 id="dlgRemTitle">{R.title}</h2>
+    <div className="stack" data-autosave>
+      <h2 id="sheetTitle" tabIndex={-1}>{R.title}</h2>
       <div className="rem-status" data-on={perm === 'granted'} role="status">
         <Icon name="bell" />
         <p>
@@ -48,9 +48,6 @@ export function RemindersDialog({ reminders, onChange, onClose }: Props) {
         <p className="help" aria-live="polite">{saved || R.autosave}</p>
       </fieldset>
       <CalendarExport />
-      <div className="dialog-actions">
-        <button className={perm === 'default' ? 'btn' : 'btn btn--primary'} type="button" onClick={onClose}>{R.done}</button>
-      </div>
     </div>
   );
 }

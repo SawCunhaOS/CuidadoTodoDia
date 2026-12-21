@@ -3,8 +3,13 @@ import { localISO } from '@/shared/lib/clinical';
 import { adherence, type Med } from '@/shared/lib/meds';
 import { periodStart, type Profile } from '@/shared/lib/readings';
 
-/** "Losartana, 50 mg, 1 comprimido" */
+/** "Losartana, 50 mg, 1 comprimido", for files and confirmations */
 export const medLabel = (m: Med) => [m.name, m.strength, m.dose].filter(Boolean).join(', ');
+
+/** Keeps a number and its unit on the same line: "50 mg" never breaks in two. */
+export const glue = (s: string) => s.replace(/(\d) (?=\S)/g, '$1\u00a0');
+/** Name and strength, as shown on screen; the amount goes on a line of its own. */
+export const medName = (m: Med) => glue([m.name, m.strength].filter(Boolean).join(', '));
 
 /** "Seg, Qua · 08:00, 20:00 · até 20/12/2026", in the active language. */
 export function medSchedule(m: Med, { t, f }: Pick<I18n, 't' | 'f'>): string {

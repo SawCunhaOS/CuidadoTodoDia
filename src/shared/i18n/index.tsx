@@ -87,3 +87,10 @@ export function refLabel(t: Messages, r: RefLine): string {
   if (r.kind === 'max') return `${axis} ${t.refLine.max} ${r.v}`;
   return `${axis} ${r.v}`;
 }
+
+/** The dashed lines of the pressure chart in words: "sistólica 130 (meta) e 140, diastólica 80 e 90". */
+export function refLegend(t: Messages, refs: RefLine[]): string {
+  const { sys, dia } = t.history.charts, words = (axis: RefLine['axis']) => refs.filter((r) => r.axis === axis)
+    .map((r) => (r.kind ? `${r.v} (${r.kind === 'target' ? t.refLine.target.toLowerCase() : t.refLine.max})` : String(r.v))).join(` ${t.and} `);
+  return ([['sys', sys], ['dia', dia]] as const).filter(([axis]) => words(axis)).map(([axis, name]) => `${name.toLowerCase()} ${words(axis)}`).join(', ');
+}

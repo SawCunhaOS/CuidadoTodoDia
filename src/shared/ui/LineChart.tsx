@@ -1,18 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { Chart, chartConfig, tokenPalette, type ChartKind } from '@/shared/lib/chart';
-import type { Scheme } from '@/shared/lib/clinical';
-import type { Reading } from '@/shared/lib/readings';
-import { useI18n } from '@/shared/i18n';
+import type { ChartConfiguration } from 'chart.js';
+import { Chart, tokenPalette, type Palette } from '@/shared/lib/chart';
+import { useI18n, type I18n } from '@/shared/i18n';
 
-interface Props { rows: Reading[]; scheme: Scheme; kind: ChartKind; mode: string; label: string }
+/** `config` is memoised by the caller; `mode` and the language are dependencies so colours and labels follow a switch. */
+interface Props { config: (pal: Palette, i18n: I18n) => ChartConfiguration<'line'>; mode: string; label: string }
 
-/** Chart.js line chart; `mode` and the language are dependencies so colours and labels follow a switch. */
-export function LineChart({ rows, scheme, kind, mode, label }: Props) {
+export function LineChart({ config, mode, label }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { t, f, lang } = useI18n();
   useEffect(() => {
-    const ch = new Chart(ref.current!, chartConfig(rows, scheme, kind, tokenPalette(), { t, f, lang }));
+    const ch = new Chart(ref.current!, config(tokenPalette(), { t, f, lang }));
     return () => ch.destroy();
-  }, [rows, scheme, kind, mode, t, f, lang]);
+  }, [config, mode, t, f, lang]);
   return <canvas ref={ref} role="img" aria-label={label} />;
 }

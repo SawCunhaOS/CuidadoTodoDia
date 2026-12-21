@@ -7,7 +7,7 @@ import { boot } from '@/shared/lib/storage';
 import { I18nProvider, initialLang, loadLang } from '@/shared/i18n';
 import { router } from '@/app/router';
 import '@/shared/styles/index.css';
-import '@/features/install/InstallBanner'; // listens for the install offer from the first moment
+import '@/features/install/InstallButton'; // listens for the install offer from the first moment
 
 // After a deploy, a tab opened before it still asks for the old chunk names, which no longer exist.
 // Reload once to pick up the new build; the 30 s guard stops a loop while a CDN still serves the old page.

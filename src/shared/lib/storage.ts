@@ -106,3 +106,15 @@ export function createAppStore(initial: AppState, engine: Engine | null) {
     },
   };
 }
+
+let persistAsked = false;
+/** Whether the browser agreed to keep this site's data when it runs out of space; null when it cannot say. */
+export async function isPersisted(): Promise<boolean | null> {
+  try { return await navigator.storage.persisted(); } catch { return null; }
+}
+/** Asks for that protection, once per visit and only when there is something to protect (called after a save). */
+export async function askPersist(): Promise<void> {
+  if (persistAsked) return;
+  persistAsked = true;
+  try { if (await isPersisted() === false) await navigator.storage.persist(); } catch { /* optional: older browsers have no such API */ }
+}

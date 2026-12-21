@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useStore } from '@/app/store';
 import { ageOf } from '@/shared/lib/clinical';
+import { unread } from '@/shared/lib/form';
 import type { Profile } from '@/shared/lib/readings';
 import { useI18n } from '@/shared/i18n';
 import { DateField } from '@/shared/ui/DateField';
@@ -26,7 +27,7 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
   const [height, setHeight] = useState(profile.heightCm ? String(profile.heightCm) : '');
   const [diabetes, setDiabetes] = useState<NonNullable<Profile['diabetesMode']> | ''>(profile.diabetesMode ?? '');
   const [elderly, setElderly] = useState<NonNullable<Profile['elderlyCare']> | ''>(profile.elderlyCare ?? '');
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<'welcomeName' | 'welcomeBirth' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -38,9 +39,11 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
   const age = ageOf(birth), h = Number(height), elderlyAsked = !!age && age.years >= 60 && diabetes === 'treatment';
   const finish = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim()) { setInvalid(true); document.getElementById('welcomeName')?.focus(); return; }
+    const bad = !name.trim() ? 'welcomeName' : unread(e.currentTarget, 'welcomeBirth', 'birth') || (birth && !age) ? 'welcomeBirth' : null;
+    setInvalid(bad);
+    if (bad) { document.getElementById(bad)?.focus(); return; }
     patchProfile(profile.id, {
-      name: name.trim(), birth: age ? birth : '',
+      name: name.trim(), birth,
       heightCm: Number.isInteger(h) && h >= 50 && h <= 250 ? h : undefined,
       diabetesMode: diabetes || undefined,
       elderlyCare: elderlyAsked ? elderly || undefined : undefined,
@@ -55,16 +58,16 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
       {i === 0 && <p className="welcome__slogan">{t.slogan}</p>}
       <p>{W.steps[i].body}</p>
       {last && (
-        <form id="welcomeForm" className="stack welcome__form" onSubmit={finish} noValidate>
+        <form id="welcomeForm" className="stack" onSubmit={finish} noValidate>
           <div className="field">
             <label htmlFor="welcomeName">{P.name}</label>
             <input type="text" id="welcomeName" name="name" autoComplete="name" maxLength={40} required placeholder={P.placeholder}
-              value={name} onChange={(e) => { setName(e.target.value); setInvalid(false); }} aria-invalid={invalid || undefined} aria-describedby="welcomeNameErr" />
-            <p className={invalid ? 'help help--error' : 'help'} id="welcomeNameErr" aria-live="polite">{invalid ? W.errName : ''}</p>
+              value={name} onChange={(e) => { setName(e.target.value); setInvalid(null); }} aria-invalid={invalid === 'welcomeName' || undefined} aria-describedby="welcomeNameErr" />
+            <p className="field__error" id="welcomeNameErr" aria-live="polite">{invalid === 'welcomeName' && W.errName}</p>
           </div>
           <div className="field">
             <label htmlFor="welcomeBirth">{W.optional(t.birth.label)}</label>
-            <DateField id="welcomeBirth" name="birth" autoComplete="bday" defaultValue={profile.birth} onChange={setBirth} />
+            <DateField id="welcomeBirth" name="birth" autoComplete="bday" defaultValue={profile.birth} onChange={setBirth} error={invalid === 'welcomeBirth' ? t.fields.badBirth : undefined} />
             <p className="help">{W.birthHint}</p>
           </div>
           <div className="field">
@@ -96,8 +99,9 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
       <div className="dialog-actions">
         {i > 0 && <button className="btn" type="button" onClick={() => setI(i - 1)}>{W.back}</button>}
         {last
-          ? <button className="btn btn--primary" type="submit" form="welcomeForm">{W.start}</button>
-          : <button className="btn btn--primary" type="button" onClick={() => setI(i + 1)}>{W.next}</button>}
+          // keys: "Next" must not turn into the submit button in the middle of its own click
+          ? <button key="start" className="btn btn--primary" type="submit" form="welcomeForm">{W.start}</button>
+          : <button key="next" className="btn btn--primary" type="button" onClick={() => setI(i + 1)}>{W.next}</button>}
       </div>
     </div>
   );

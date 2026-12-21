@@ -14,32 +14,32 @@ const canShareFiles = () => typeof navigator.canShare === 'function' && navigato
  * Paths to Google Drive, each shown only when it works here: sign in with Google (needs the site's
  * Client ID from the deploy), the device share sheet, and always download + open Drive.
  */
-export function DriveDialog({ rows, periodo, onClose }: { rows: Reading[]; periodo: string; onClose: () => void }) {
+export function DriveDialog({ rows, periodo, onClose, onMade }: { rows: Reading[]; periodo: string; onClose: () => void; /** the backup file left the app */ onMade: () => void }) {
   const { profile } = useStore();
   const i18n = useI18n(), D = i18n.t.drive;
   const [help, setHelp] = useState('');
   const [busy, setBusy] = useState(false);
   const [shareable] = useState(canShareFiles);
 
-  async function share(make: () => File | Promise<File>) {
+  async function share(make: () => File | Promise<File>, done?: () => void) {
     try {
       const file = await make();
       if (!navigator.canShare?.({ files: [file] })) { setHelp(D.noShare); return; }
       await navigator.share({ files: [file], title: file.name });
-      setHelp(D.shared);
+      setHelp(D.shared); done?.();
     } catch (e) { if ((e as Error).name !== 'AbortError') setHelp((e as Error).message || D.shareFailed); }
   }
   async function upload() {
     if (location.protocol === 'file:') { setHelp(D.fileProtocol); return; }
     setBusy(true); setHelp(D.opening);
-    try { setHelp(await uploadToDrive(backupName(profile), backupBlob(profile), D)); }
+    try { setHelp(await uploadToDrive(backupName(profile), backupBlob(profile), D)); onMade(); }
     catch (e) { setHelp((e as Error).message); }
     finally { setBusy(false); }
   }
 
   return (
     <>
-      <h2 id="dlgDriveTitle">{D.title}</h2>
+      <h2 id="dlgDriveTitle" tabIndex={-1}>{D.title}</h2>
       <div className="stack">
         {GOOGLE_CLIENT_ID ? (
           <div className="stack">
@@ -55,7 +55,7 @@ export function DriveDialog({ rows, periodo, onClose }: { rows: Reading[]; perio
           <h3>{D.phone}</h3>
           <p className="small muted">{D.phoneBody}</p>
           <div className="dialog-actions dialog-actions--start">
-            <button className="btn" type="button" onClick={() => void share(() => new File([backupBlob(profile)], backupName(profile), { type: 'application/json' }))}>{D.sendJson}</button>
+            <button className="btn" type="button" onClick={() => void share(() => new File([backupBlob(profile)], backupName(profile), { type: 'application/json' }), onMade)}>{D.sendJson}</button>
             <button className="btn" type="button" onClick={() => void share(async () => {
               if (!rows.length) throw new Error(D.noPdf);
               return new File([await reportBlob(profile, rows, periodo, i18n)], pdfName(profile), { type: 'application/pdf' });
@@ -69,7 +69,7 @@ export function DriveDialog({ rows, periodo, onClose }: { rows: Reading[]; perio
           <div className="dialog-actions dialog-actions--start">
             {/* a link, so the new tab is never blocked as a popup; the click also downloads the backup */}
             <a className={GOOGLE_CLIENT_ID ? 'btn' : 'btn btn--primary'} href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"
-              onClick={() => { download(backupName(profile), backupBlob(profile)); setHelp(D.manualDone); }}>{D.manualBtn}</a>
+              onClick={() => { download(backupName(profile), backupBlob(profile)); onMade(); setHelp(D.manualDone); }}>{D.manualBtn}</a>
           </div>
         </div>
         <p className="help" aria-live="polite">{help}</p>

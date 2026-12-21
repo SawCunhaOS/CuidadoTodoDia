@@ -1,5 +1,6 @@
 import { cleanSignature, type Signature } from './integrity';
 import { isObject, text, uid } from './readings';
+import { cleanStock, type Stock } from './stock';
 
 /**
  * A medicine as the person copied it from the prescription; the app never suggests a medicine, dose or change.
@@ -18,19 +19,21 @@ export interface Med {
   id: string; name: string; strength: string; form?: MedForm; dose: string;
   freq: MedFreq; times: string[]; days: number[]; start?: string; end?: string;
   instructions: MedInstruction[]; purpose?: MedPurpose; active: boolean;
+  /** counted only when the person asks for it (see stock.ts) */ stock?: Stock;
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d\d-\d\d$/;
 const pick = <T extends string>(v: unknown, opts: readonly T[]) => (opts as readonly string[]).includes(text(v)) ? (text(v) as T) : undefined;
 
-/** Medicines from untrusted data (backup, link). A name is required; at most 30. */
+export const MAX_MEDS = 30;
+/** Medicines from untrusted data (backup, link). A name is required; at most MAX_MEDS. */
 export function cleanMeds(x: unknown): Med[] {
   if (!Array.isArray(x)) return [];
   return x.filter(isObject).map((m): Med => {
     const freq = pick(m.freq, ['daily', 'weekdays', 'sos'] as const) ?? 'daily';
     const days = [...new Set((Array.isArray(m.days) ? m.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
     const start = DATE.test(text(m.start)) ? text(m.start) : undefined, end = DATE.test(text(m.end)) ? text(m.end) : undefined;
-    const form = pick(m.form, MED_FORMS), purpose = pick(m.purpose, MED_PURPOSES);
+    const form = pick(m.form, MED_FORMS), purpose = pick(m.purpose, MED_PURPOSES), stock = cleanStock(m.stock);
     return {
       id: text(m.id) || uid(), name: text(m.name).trim().slice(0, 60), strength: text(m.strength).trim().slice(0, 30),
       dose: text(m.dose).trim().slice(0, 30), ...(form ? { form } : {}),
@@ -41,8 +44,9 @@ export function cleanMeds(x: unknown): Med[] {
       instructions: [...new Set((Array.isArray(m.instructions) ? m.instructions : []).map((i) => pick(i, MED_INSTRUCTIONS)).filter((i): i is MedInstruction => !!i))],
       ...(purpose ? { purpose } : {}),
       active: m.active !== false,
+      ...(stock ? { stock } : {}),
     };
-  }).filter((m) => m.name).slice(0, 30);
+  }).filter((m) => m.name).slice(0, MAX_MEDS);
 }
 
 /** Times this medicine is due on a date ('YYYY-MM-DD'): none when paused, "when needed", outside its dates or on another weekday. */
@@ -55,11 +59,11 @@ export function dosesOn(m: Med, date: string): string[] {
 
 /**
  * One dose as the person reported it. `time` is the scheduled 'HH:MM' (empty for an extra / when-needed dose);
- * `at` is when it was actually taken. Id: `<med>_<date>_<time>`, so a scheduled dose has at most one entry.
+ * `at` is when it was actually taken. `used` is what it took from the stock, outside the signed fields. Id: `<med>_<date>_<time>`, so a scheduled dose has at most one entry.
  */
 export const SKIP_REASONS = ['forgot', 'ranOut', 'sideEffect', 'doctor'] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
-export interface MedLog extends Partial<Signature> { id: string; medId: string; medName: string; date: string; time: string; status: 'taken' | 'skipped' | 'extra'; at: string; reason?: SkipReason }
+export interface MedLog extends Partial<Signature> { id: string; medId: string; medName: string; date: string; time: string; status: 'taken' | 'skipped' | 'extra'; at: string; reason?: SkipReason; used?: number }
 
 export const logId = (medId: string, date: string, time: string) => `${medId}_${date}_${time}`;
 
@@ -67,12 +71,13 @@ export function cleanMedLogs(x: unknown): MedLog[] {
   if (!Array.isArray(x)) return [];
   return x.filter(isObject).flatMap((l): MedLog[] => {
     const date = text(l.date), time = text(l.time), at = text(l.at), status = pick(l.status, ['taken', 'skipped', 'extra'] as const);
-    const medId = text(l.medId), reason = pick(l.reason, SKIP_REASONS);
+    const medId = text(l.medId), reason = pick(l.reason, SKIP_REASONS), used = Number(l.used);
     if (!medId || !status || !DATE.test(date) || (time && !HHMM.test(time)) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at)) return [];
     if (status !== 'extra' && !time) return [];
     return [{
       id: status === 'extra' ? text(l.id) || uid() : logId(medId, date, time), medId, medName: text(l.medName).slice(0, 60),
       date, time: status === 'extra' ? '' : time, status, at, ...(status === 'skipped' && reason ? { reason } : {}),
+      ...(status !== 'skipped' && used > 0 && used <= 100 ? { used } : {}),
       ...cleanSignature(l),
     }];
   }).sort((a, b) => a.at.localeCompare(b.at));
@@ -102,13 +107,11 @@ export function adherence(meds: Med[], logs: MedLog[], from: string, to: string,
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * The next dose not yet logged (today from now on, then the next 7 days), with the minutes until it, and how many
- * of today's earlier doses still have no record. Null when nothing is scheduled.
+ * The next dose not yet logged (today from now on, then the next 7 days), with the minutes until it.
+ * Null when nothing is scheduled.
  */
 export function nextDose(meds: Med[], logs: MedLog[], now: Date) {
   const done = new Set(logs.map((l) => l.id)), hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const today = ymd(now);
-  const missed = meds.flatMap((m) => dosesOn(m, today).filter((t) => t < hhmm && !done.has(logId(m.id, today, t)))).length;
   for (let k = 0; k <= 7; k++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), date = ymd(d);
     const due = meds.flatMap((m) => dosesOn(m, date).filter((t) => (k > 0 || t >= hhmm) && !done.has(logId(m.id, date, t))).map((time) => ({ med: m, time })))
@@ -116,8 +119,8 @@ export function nextDose(meds: Med[], logs: MedLog[], now: Date) {
     if (due) {
       const [h, mi] = due.time.split(':').map(Number);
       const minutes = Math.round((+new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi) - +new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes())) / 60000);
-      return { ...due, date, days: k, minutes, missed };
+      return { ...due, id: logId(due.med.id, date, due.time), date, days: k, minutes };
     }
   }
-  return missed ? { med: null, time: '', date: '', days: 0, minutes: 0, missed } : null;
+  return null;
 }

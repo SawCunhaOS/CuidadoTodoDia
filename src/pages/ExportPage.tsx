@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ReportTabs } from '@/app/ReportTabs';
 import { ExportPanel } from '@/features/exports/ExportPanel';
 import { useFilteredRows, useFilters } from '@/features/history/useFilters';
 import { useI18n } from '@/shared/i18n';
@@ -10,12 +11,13 @@ export function ExportPage() {
   const rows = useFilteredRows(filters);
   const period = t.history.period(filters.periodo);
   return (
-    <section aria-labelledby="pageTitle">
-      <div className="section-head">
-        <h1 id="pageTitle">{t.exports.title}</h1>
+    <section className="stack" aria-labelledby="pageTitle">
+      <ReportTabs />
+      <div className="page-head">
+        <h1 id="pageTitle" tabIndex={-1}>{t.exports.title}</h1>
         <p>
           {t.exports.summary(period, rows.length)}{' '}
-          <Link to={{ pathname: '/historico', search }}>{t.exports.adjust}</Link>
+          <Link className="btn btn--text" to={{ pathname: '/historico', search }}>{t.exports.adjust}</Link>
         </p>
       </div>
       <ExportPanel rows={rows} period={period} periodo={filters.periodo} />

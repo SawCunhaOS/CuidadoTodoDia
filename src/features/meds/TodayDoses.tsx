@@ -1,78 +1,47 @@
-import { useState } from 'react';
 import { useStore } from '@/app/store';
-import { localISO } from '@/shared/lib/clinical';
-import { SKIP_REASONS, cleanMedLogs, dosesOn, logId, type Med, type MedLog, type SkipReason } from '@/shared/lib/meds';
-import { uid } from '@/shared/lib/readings';
+import { localISO, turnDay } from '@/shared/lib/clinical';
+import { dayDoses, missedDoses, type DayDose } from '@/shared/lib/day';
 import { useI18n } from '@/shared/i18n';
-import { medLabel } from './lib/schedule';
+import { DoseActions } from './DoseActions';
+import { glue, medName } from './lib/schedule';
+import { useDoseLog } from './useDoseLog';
 
-/** The day's doses in time order, each marked taken or skipped; "when needed" medicines log an extra dose. */
+/** The day's doses in time order, each marked taken or skipped, or undone; "when needed" medicines log an extra dose. */
 export function TodayDoses() {
-  const { profile, now, readOnly, patchProfile, annul } = useStore();
+  const { profile, now } = useStore();
   const { t, f } = useI18n(), D = t.doses;
-  const [skipping, setSkipping] = useState<string | null>(null);
-  const meds = (profile.meds ?? []).filter((m) => m.active);
-  if (readOnly || !meds.length) return null;
-
-  const date = localISO(now).slice(0, 10), logs = profile.medLogs ?? [];
-  const byId = new Map(logs.map((l) => [l.id, l]));
-  const due = meds.flatMap((m) => dosesOn(m, date).map((time) => ({ m, time }))).sort((a, b) => a.time.localeCompare(b.time));
-  const sos = meds.filter((m) => m.freq === 'sos');
-  const extras = logs.filter((l) => l.status === 'extra' && l.date === date);
-  const save = (next: MedLog[]) => patchProfile(profile.id, { medLogs: cleanMedLogs(next) });
-  const log = (m: Med, time: string, status: MedLog['status'], reason?: SkipReason) => {
-    const at = localISO(new Date());
-    save([...logs.filter((l) => l.id !== logId(m.id, date, time) || status === 'extra'),
-      { id: status === 'extra' ? uid() : logId(m.id, date, time), medId: m.id, medName: m.name, date, time: status === 'extra' ? '' : time, status, at, ...(reason ? { reason } : {}) }]);
-    setSkipping(null);
-  };
-  const undo = (id: string) => annul('medLog', id, t.integrity.undone);
+  const { extra, undo } = useDoseLog();
+  const meds = (profile.meds ?? []).filter((m) => m.active), sos = meds.filter((m) => m.freq === 'sos');
+  const nowISO = localISO(now), logs = profile.medLogs ?? [], all = dayDoses(meds, logs, nowISO), missed = new Set(missedDoses(all, nowISO));
+  // what has no log comes first, with the filled button; what is still ahead stays quiet, so the wrong one is hard to tap
+  const doses = [...missed, ...all.filter((d) => !missed.has(d))];
+  const status = (d: DayDose) => (!d.log ? missed.has(d) && (d.date < nowISO.slice(0, 10) ? D.yesterday : t.today.noRecord)
+    : d.log.status === 'taken' ? D.takenAt(f.time(d.log.at.slice(11, 16))) : [D.skippedLabel, d.log.reason && D.reasons[d.log.reason]].filter(Boolean).join(' · '));
+  // a logged dose swaps its buttons for "Undo"; focus stays on the same dose
+  const focusRow = (id: string) => requestAnimationFrame(() => document.getElementById(`dose-${id}`)?.focus());
 
   return (
-    <article className="refcard doses" aria-labelledby="dosesTitle">
-      <h3 id="dosesTitle">{D.title}</h3>
-      {!due.length && !sos.length && <p className="small muted">{D.none}</p>}
-      <ul className="meds">
-        {due.map(({ m, time }) => {
-          const id = logId(m.id, date, time), l = byId.get(id);
-          return (
-            <li key={id}>
-              <span><span className="mono">{f.time(time)}</span> <strong>{medLabel(m)}</strong>
-                {l && <><br /><span className="small muted">{l.status === 'taken' ? D.takenAt(f.time(l.at.slice(11, 16))) : `${D.skippedLabel}${l.reason ? ` · ${D.reasons[l.reason]}` : ''}`}</span></>}
-              </span>
-              <span className="td-actions">
-                {l ? <button className="btn btn--text" type="button" onClick={() => undo(id)}>{D.undo}</button>
-                  : skipping === id ? (
-                    <form className="doses__skip" onSubmit={(e) => { e.preventDefault(); log(m, time, 'skipped', (new FormData(e.currentTarget).get('reason') || undefined) as SkipReason | undefined); }}>
-                      <label className="visually-hidden" htmlFor={`reason-${id}`}>{D.reason}</label>
-                      <select id={`reason-${id}`} name="reason" defaultValue="">
-                        <option value="">{D.reason}</option>
-                        {SKIP_REASONS.map((r) => <option key={r} value={r}>{D.reasons[r]}</option>)}
-                      </select>
-                      <button className="btn" type="submit">{D.confirmSkip}</button>
-                    </form>
-                  ) : (
-                    <>
-                      <button className="btn" type="button" onClick={() => log(m, time, 'taken')}>{D.taken}</button>
-                      <button className="btn btn--text" type="button" onClick={() => setSkipping(id)}>{D.skipped}</button>
-                    </>
-                  )}
-              </span>
-            </li>
-          );
-        })}
+    <>
+      {!doses.length && !sos.length && <p className="empty">{D.none}</p>}
+      <ul className="doses">
+        {doses.map((d) => (
+          <li key={d.id} id={`dose-${d.id}`} tabIndex={-1} data-quiet={(!d.log && !missed.has(d)) || undefined}>
+            <p id={`name-${d.id}`}><span className="num">{f.time(d.time)}</span> <strong>{medName(d.med)}</strong><small>{[d.med.dose && glue(d.med.dose), status(d)].filter(Boolean).join(' · ')}</small></p>
+            {d.log ? <button className="btn btn--text" type="button" onClick={() => { undo(d.id); focusRow(d.id); }}>{D.undo}</button>
+              : <DoseActions dose={d} nameId={`name-${d.id}`} primary={missed.has(d)} quiet={!missed.has(d)} onLogged={() => focusRow(d.id)} />}
+          </li>
+        ))}
         {sos.map((m) => (
           <li key={m.id}>
-            <span><strong>{medLabel(m)}</strong> <span className="small muted">· {D.sos}</span>
-              {extras.filter((l) => l.medId === m.id).map((l) => (
-                <span key={l.id} className="small muted"><br />{D.extraAt(f.time(l.at.slice(11, 16)))} <button className="btn btn--text" type="button" onClick={() => undo(l.id)}>{D.undo}</button></span>
-              ))}
-            </span>
-            <span className="td-actions"><button className="btn" type="button" onClick={() => log(m, '', 'extra')}>{D.extra}</button></span>
+            <p><strong>{medName(m)}</strong><small>{[m.dose && glue(m.dose), D.sos].filter(Boolean).join(' · ')}</small></p>
+            <button className="btn" type="button" onClick={() => extra(m)}>{D.extra}</button>
+            {logs.filter((l) => l.medId === m.id && l.status === 'extra' && turnDay(l.at) === turnDay(nowISO)).map((l) => (
+              <p key={l.id} className="doses__extra">{D.extraAt(f.time(l.at.slice(11, 16)))} <button className="btn btn--text" type="button" onClick={() => undo(l.id)}>{D.undo}</button></p>
+            ))}
           </li>
         ))}
       </ul>
       <p className="help">{D.warning}</p>
-    </article>
+    </>
   );
 }

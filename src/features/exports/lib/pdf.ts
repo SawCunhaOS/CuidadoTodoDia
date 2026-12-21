@@ -59,6 +59,7 @@ export async function reportPdf(r: Report, { onProgress, signal }: PdfOptions = 
     if (sec.empty) { text(sec.empty, 9.5, PDF_RGB.muted); continue; }
     if (sec.kpis.length) table(sec.kpis.map(([k]) => k), [sec.kpis.map(([, v]) => v)]);
     for (const n of sec.notes) text(n, 8.5, PDF_RGB.muted);
+    sec.items?.forEach((x, i) => { room(12); text(`${i + 1}. ${x}`, 10); });
     for (const tb of sec.tables) {
       room(30);
       if (tb.title) heading(tb.title);

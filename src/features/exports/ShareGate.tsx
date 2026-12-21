@@ -18,7 +18,7 @@ export function ShareGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <main className="container">
+    <main className="gate">
       <form className="notice notice--ro" onSubmit={(e) => { e.preventDefault(); void open(); }}>
         <p><strong>{U.title}</strong> {U.body}</p>
         <div className="field">
