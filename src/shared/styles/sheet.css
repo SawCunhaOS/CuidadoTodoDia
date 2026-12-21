@@ -27,7 +27,7 @@ dialog.sheet--full { height: calc(100dvh - 24px); }
 .entry__values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-sm); }
 .entry__values:has(.field__error) { align-items: start; }
 .entry__single { max-width: 12rem; }
-.reading input { min-height: 64px; font: 700 1.75rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.reading input { min-height: 64px; font: 700 1.75rem/1 var(--font-display); }
 .entry fieldset > .field__error { margin-top: var(--space-xs); }
 .entry__done { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin: 0; padding: 0; list-style: none; color: var(--color-ink-2); }
 .entry__done .num { font-weight: 600; color: var(--color-ink); }

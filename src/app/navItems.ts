@@ -12,6 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'today', icon: 'today' },
   { to: '/medicamentos', label: 'meds', icon: 'pill' },
   { to: '/historico', label: 'history', icon: 'history', filters: true },
+  { to: '/consultas', label: 'visits', icon: 'calendar', within: '/relatorio' },
   { to: '/relatorio', label: 'report', icon: 'report', filters: true },
   { to: '/exportar', label: 'export', icon: 'export', filters: true, within: '/relatorio' },
 ];
@@ -21,5 +22,6 @@ export const REGISTER_AFTER = 2;
 /** Pages reached through Report in the app, as segments at its top. */
 export const REPORT_TABS: { to: string; label: keyof Messages['report']['tabs'] }[] = [
   { to: '/relatorio', label: 'report' },
+  { to: '/consultas', label: 'visits' },
   { to: '/exportar', label: 'export' },
 ];

@@ -44,8 +44,8 @@ main { width: 100%; max-width: var(--content); gap: 20px; padding: 30px var(--gu
 .todo__card { padding: 18px 22px; }
 .todo__card li { display: flex; justify-content: space-between; }
 .todo__card .dose-actions .btn { flex: none; }
-.todo__notices li { grid-template-columns: auto minmax(0, 1fr) auto; }
-.todo__notices .actions { grid-column: auto; }
+.todo__notices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
+.todo__notices li:nth-child(2) { border-top: 0; }
 
 /* the grid: labels in the margin, shifts as columns, pressure, glucose and doses as rows */
 .organiser { grid-template-columns: 116px repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(104px, auto) minmax(104px, auto); gap: 2px 14px; }
@@ -121,8 +121,10 @@ dialog[data-variant="sheet"]::backdrop { background: color-mix(in oklab, var(--b
 .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .profile-row { grid-template-columns: minmax(0, 1fr); }
 
-/* Medicines */
-.meds-page { max-width: 48rem; }
+/* Medicines and visits: the list, and beside it the prescriptions or the questions */
+.meds-page { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-xl); }
+.meds-page > .care + .care { padding-top: 6px; }
+.visits-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px var(--space-xl); }
 
 /* History: filters on one line, the chart with its summary beside it, a dense table */
 .history { grid-template-columns: minmax(0, 1fr); gap: 20px; }

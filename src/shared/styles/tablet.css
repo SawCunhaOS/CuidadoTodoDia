@@ -8,8 +8,11 @@ main { gap: 22px; }
 .todo__card { padding: 20px 22px; }
 .todo__card li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .todo__card .dose-actions .btn { flex: none; }
-.todo__notices li { grid-template-columns: auto minmax(0, 1fr) auto; }
-.todo__notices .actions { grid-column: auto; }
+
+/* the notices in two columns, with room for the end of each */
+.todo__notices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
+.todo__notices li:nth-child(2) { border-top: 0; }
+.notice-line__extra { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
 
 /* the three shifts side by side, all open */
 .organiser { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -48,10 +51,13 @@ dialog:has(.welcome) { width: min(32rem, calc(100% - 32px)); height: auto; max-h
   .todo__card { padding: var(--space-md); }
   .todo__card li { display: grid; justify-content: stretch; }
   .todo__card .dose-actions .btn { flex: 1; }
-  .todo__notices li { grid-template-columns: auto minmax(0, 1fr); }
-  .todo__notices .actions { grid-column: 2; }
+  .todo__notices { grid-template-columns: minmax(0, 1fr); }
+  .todo__notices li:nth-child(2) { border-top: 1px solid var(--color-rule); }
   .weight dl { display: grid; justify-content: stretch; }
   .weight dl > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .meds-page, .visits-page { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md) 28px; align-items: start; }
+  .visits-page > .segments, .visits-page > h1 { grid-column: 1 / -1; }
+  .visits-page > .care + .care { margin-top: 0; }
   /* History: the entries beside the chart */
   .history { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md) 28px; align-items: start; }
   .history > .page-head, .history > .segments, .history > .integrity { grid-column: 1 / -1; }

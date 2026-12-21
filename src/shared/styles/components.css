@@ -10,6 +10,7 @@
 .btn--primary:hover, .btn--primary:active { background: var(--color-accent-deep); }
 .btn--text { padding: 0 var(--space-xs); background: transparent; box-shadow: none; font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-line); text-underline-offset: 0.2em; }
 .btn--text:hover, .btn--text:active { background: transparent; text-decoration-color: currentColor; }
+.btn--quiet { flex: none; width: 44px; padding: 0; background: transparent; box-shadow: none; }
 .btn--round { flex: none; width: 44px; padding: 0; border-radius: 50%; background: var(--color-paper-3); box-shadow: none; }
 label.btn:has(+ input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .btn--round:hover { background: var(--color-accent-soft); }
