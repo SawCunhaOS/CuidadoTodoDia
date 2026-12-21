@@ -128,6 +128,13 @@ export function cleanProfile(p: unknown, fallbackName = 'Perfil'): Profile | nul
   };
 }
 
+/** A calendar date ('YYYY-MM-DD') moved by whole days. */
+export function shiftDate(date: string, days: number): string {
+  const d = new Date(date + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return localISO(d).slice(0, 10);
+}
+
 /** First moment of the last `periodo` days (today included), or null for the whole history. */
 export function periodStart(periodo: string, now: Date): string | null {
   if (periodo === 'all') return null;
