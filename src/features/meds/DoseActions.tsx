@@ -14,7 +14,7 @@ type Step = 'pick' | 'when' | 'other' | 'skip';
  * "Taken" and "Skipped" for one dose. Taken on time (up to 30 minutes late) is one tap; later, the app asks when,
  * so the log holds the hour it was taken and not the hour it was noted. It only records: no advice either way.
  */
-export function DoseActions({ dose, nameId, primary, onLogged }: { dose: Dose; /** the element that names the dose */ nameId: string; primary?: boolean; onLogged?: (text: string) => void }) {
+export function DoseActions({ dose, nameId, primary, quiet, onLogged }: { dose: Dose; /** the element that names the dose */ nameId: string; primary?: boolean; /** still ahead: the second button is only a link */ quiet?: boolean; onLogged?: (text: string) => void }) {
   const { t, f } = useI18n(), D = t.doses;
   const { take, skip } = useDoseLog();
   const [step, setStep] = useState<Step>('pick');
@@ -29,8 +29,8 @@ export function DoseActions({ dose, nameId, primary, onLogged }: { dose: Dose; /
   }
   function submitTime(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const at = takenAt(dose, field(new FormData(e.currentTarget), 'at'), localISO(new Date()));
-    if (at) taken(at); else { setError(D.errWhen); focusSoon(`${id}-time`); }
+    const typed = field(new FormData(e.currentTarget), 'at'), at = takenAt(dose, typed, localISO(new Date()));
+    if (at) taken(at); else { setError(typed ? D.errWhen : t.fields.badTime); focusSoon(`${id}-time`); }
   }
   function submitSkip(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,7 +43,7 @@ export function DoseActions({ dose, nameId, primary, onLogged }: { dose: Dose; /
     <div className="dose-actions">
       <button id={`${id}-take`} className={primary ? 'btn btn--primary' : 'btn'} type="button" aria-describedby={nameId}
         onClick={() => { if (asksWhen(dose, localISO(new Date()))) go('when', id); else taken(); }}>{primary && <Icon name="check" />}{D.taken}</button>
-      <button className="btn" type="button" aria-describedby={nameId} onClick={() => go('skip', `${id}-reason`)}>{D.skipped}</button>
+      <button className={quiet ? 'btn btn--text' : 'btn'} type="button" aria-describedby={nameId} onClick={() => go('skip', `${id}-reason`)}>{D.skipped}</button>
     </div>
   );
   if (step === 'skip') return (
@@ -71,9 +71,8 @@ export function DoseActions({ dose, nameId, primary, onLogged }: { dose: Dose; /
         <>
           <div className="field dose-form__time">
             <label htmlFor={`${id}-time`}>{D.otherLabel}</label>
-            <TimeField id={`${id}-time`} name="at" invalid={!!error} />
+            <TimeField id={`${id}-time`} name="at" error={error || undefined} />
           </div>
-          <p className="field__error" aria-live="polite">{error}</p>
           <div className="actions"><button className="btn btn--primary" type="submit">{D.saveTime}</button>{cancel}</div>
         </>
       )}

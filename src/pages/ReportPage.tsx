@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ReportTabs } from '@/app/ReportTabs';
 import { useStore } from '@/app/store';
 import { download, pdfName } from '@/features/exports/lib/files';
@@ -7,8 +7,9 @@ import { PASSWORD_MIN, shareJSON, shareSize, shareURL } from '@/features/exports
 import { PeriodSelect } from '@/features/history/HistoryFilters';
 import { useFilteredRows, useFilters } from '@/features/history/useFilters';
 import { useIntegrity } from '@/features/integrity/integrity';
-import { buildReport } from '@/features/report/lib/report';
+import { buildReport, type ReportTable } from '@/features/report/lib/report';
 import { useI18n } from '@/shared/i18n';
+import { focusSoon } from '@/shared/lib/focus';
 import { sha256 } from '@/shared/lib/integrity';
 import { DEFAULT_FILTERS } from '@/shared/lib/readings';
 import { openQuestions } from '@/shared/lib/visits';
@@ -134,12 +135,7 @@ export function ReportPage() {
                   <div key={i} className="report-table">
                     {tb.title && <h3>{tb.title}</h3>}
                     {tb.cut ? <p className="help">{report.cutNote}</p> : (
-                      <div className="table-wrap">
-                        <table>
-                          <thead><tr>{tb.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-                          <tbody>{tb.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody>
-                        </table>
-                      </div>
+                      <ReportRows table={tb} all={readOnly} />
                     )}
                   </div>
                 ))}
@@ -150,5 +146,26 @@ export function ReportPage() {
         <p className="report-sheet__foot small">{report.footer}</p>
       </article>
     </div>
+  );
+}
+
+/** Rows a phone shows before "See all". */
+const FIRST = 10;
+
+/** One table. On a phone each row reads as a block, the latest ones first; on wider screens, on paper and in a shared link, the whole table. */
+function ReportRows({ table, all }: { table: ReportTable; all: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(all), id = useId();
+  const more = !open && table.rows.length > FIRST;
+  return (
+    <>
+      <div className="table-wrap">
+        <table role="table">
+          <thead role="rowgroup"><tr role="row">{table.head.map((h) => <th key={h} role="columnheader" scope="col">{h}</th>)}</tr></thead>
+          <tbody role="rowgroup">{table.rows.map((r, j) => <tr key={j} id={j === FIRST ? id : undefined} tabIndex={j === FIRST ? -1 : undefined} role="row" data-late={(more && j >= FIRST) || undefined}>{r.map((c, k) => <td key={k} role="cell" data-l={table.head[k]}>{c}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {more && <button className="btn report-more no-print" type="button" onClick={() => { setOpen(true); focusSoon(id); }}>{t.report.seeAll(table.rows.length)}</button>}
+    </>
   );
 }

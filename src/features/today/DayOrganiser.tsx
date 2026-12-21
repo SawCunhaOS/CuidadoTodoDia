@@ -4,6 +4,7 @@ import type { Sheet } from '@/app/sheet';
 import { useSheet } from '@/app/useSheet';
 import type { Turno } from '@/shared/lib/clinical';
 import type { DayDose, DayShift } from '@/shared/lib/day';
+import { medName } from '@/features/meds/lib/schedule';
 import { classifyGlucose } from '@/shared/lib/glucose';
 import { useI18n } from '@/shared/i18n';
 import { Badge } from '@/shared/ui/Badge';
@@ -92,7 +93,7 @@ export function DayOrganiser({ shifts, missed }: { shifts: DayShift[]; missed: D
                   {s.doses.map((d) => (
                     // the whole line opens the day's doses, to log, skip or undo
                     <button key={d.id} className="shift__row shift__dose" type="button" aria-haspopup="dialog" data-missed={late.has(d.id) || undefined} data-fresh={d.id === justSaved || undefined} onClick={() => open('registrar=remedio')}>
-                      <Icon name="pill" size={22} /><span className="shift__text"><span className="shift__label">{[d.med.name, d.med.strength].filter(Boolean).join(', ')}</span><span className="shift__sub">{doseStatus(d)}</span></span>
+                      <Icon name="pill" size={22} /><span className="shift__text"><span className="shift__label">{medName(d.med)}</span><span className="shift__sub">{doseStatus(d)}</span></span>
                     </button>
                   ))}
                   {s.extras.map((l) => <Row key={l.id} icon="pill" label={l.medName} sub={t.doses.extraAt(f.time(l.at.slice(11, 16)))} />)}

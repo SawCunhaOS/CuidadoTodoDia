@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanMeds, type Med, type MedLog } from './meds';
 import { annulIn, cleanProfile, type Profile } from './readings';
 import { signProfile, verifyProfile } from './signing';
-import { addStock, cleanStock, daysLeft, lowStock, putDose, withoutMed } from './stock';
+import { addStock, cleanStock, daysLeft, lowStock, putDose, setStock, withoutMed } from './stock';
 
 const person = (qty: number, perDose = 1, more: Partial<Med> = {}): Profile => ({
   id: 'p', name: 'Maria', birth: '', records: [], meds: cleanMeds([{ id: 'a', name: 'Losartana', times: ['08:00', '20:00'], stock: { qty, perDose, warnDays: 7 }, ...more }, { id: 'b', name: 'Sem conta', times: ['12:00'] }]),
@@ -41,6 +41,14 @@ describe('estoque: baixa e devolução', () => {
     const removed = undo(withoutMed(p, 'a'));
     expect([removed.meds?.length, removed.medLogs, removed.annulled?.length]).toEqual([1, [], 1]);
     expect(putDose(p, log('12:00', 'taken', 'b')).medLogs?.find((l) => l.medId === 'b')).not.toHaveProperty('used');
+  });
+  it('anular uma dose de antes da última contagem não soma nada; mudar só o aviso não é contar de novo', () => {
+    const p = putDose(person(40), log()), counted = setStock(p, 'a', { qty: 10, perDose: 1, warnDays: 7 });
+    expect(qty(undo(counted))).toBe(10);
+    expect(qty(undo(putDose(counted, log('20:00')), 'a_2026-12-21_20:00'))).toBe(10);
+    expect(qty(undo(setStock(p, 'a', { qty: 39, perDose: 1, warnDays: 3 })))).toBe(40);
+    expect(setStock(p, 'a', undefined).meds?.[0]).not.toHaveProperty('stock');
+    expect(setStock(p, 'a', undefined).meds?.[1].id).toBe('b');
   });
   it('comprei mais soma', () => { expect(qty(addStock(person(2.5), 'a', 30))).toBe(32.5); });
   it('`used` fica fora da assinatura: o código do registro é o mesmo com ou sem estoque', async () => {

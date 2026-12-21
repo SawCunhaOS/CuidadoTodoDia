@@ -8,6 +8,7 @@ import { CalendarButton } from '@/features/reminders/CalendarButton';
 import { Questions } from '@/features/visits/Questions';
 import { VisitForm } from '@/features/visits/VisitForm';
 import { localISO } from '@/shared/lib/clinical';
+import { focusSoon } from '@/shared/lib/focus';
 import { nextVisit, type Visit } from '@/shared/lib/visits';
 import { useI18n } from '@/shared/i18n';
 import { Fold } from '@/shared/ui/Fold';
@@ -34,13 +35,14 @@ function Visits() {
       if (!confirm(V.confirmDel)) return;
       changeProfile((p) => ({ ...p, visits: p.visits?.filter((x) => x.id !== v.id) }));
       say({ text: V.removed });
+      focusSoon('pageTitle');
     }}>{V.del}</button>
   );
   const row = (v: Visit, year = false) => (
     <li key={v.id}>
       <p className="care__text">{v.who || V.noWho}</p>
       <p className="help">{[year ? f.dateTime(v.dt) : when(v), v.place].filter(Boolean).join(' · ')}</p>
-      <div className="actions">{edit(v)}{remove(v)}</div>
+      <div className="actions"><span className="links">{edit(v)}{remove(v)}</span></div>
     </li>
   );
   return (
@@ -58,7 +60,7 @@ function Visits() {
               <CalendarButton label={V.agenda} file={`cuidado-todo-dia-consulta-${next.dt.slice(0, 10)}.ics`}
                 event={{ uid: `${profile.id}-consulta-${next.id}@cuidadotododia`, start: next.dt.slice(0, 10), time: next.dt.slice(11, 16), alarm: '-P1D',
                   title: detail && next.who ? `${V.agendaTitle}: ${next.who}` : V.agendaTitle, description: [detail && next.place, V.agendaBody].filter(Boolean).join('\n') }} />
-              {edit(next)}{remove(next)}
+              <span className="links">{edit(next)}{remove(next)}</span>
             </div>
             {(next.who || next.place) && <label className="check small"><input type="checkbox" checked={detail} onChange={(e) => setDetail(e.target.checked)} />{V.agendaDetail}</label>}
           </div>

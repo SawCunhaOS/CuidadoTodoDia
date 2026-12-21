@@ -5,7 +5,7 @@ import { shiftDate, type Profile, type Reading } from './readings';
 
 /** A scheduled dose: `id` is its log's key. */
 export interface Dose { id: string; med: Med; date: string; time: string }
-/** A dose placed in the day, with its log when there is one. `lastNight`: due before 05:00 today, so it belongs to the night before. */
+/** A dose placed in the day, with its log when there is one. `lastNight`: due in the night that ended this morning. */
 export interface DayDose extends Dose { turno: Turno; lastNight: boolean; log?: MedLog }
 
 export interface DayShift {
@@ -22,8 +22,8 @@ export interface DayShift {
 
 /**
  * The doses of the shift day (05:00 to 04:59), in time order: 02:00 shows in the night that started the evening before,
- * while its log keeps the calendar date it always had. From 05:00 on, the early doses of the date stay in the list as
- * `lastNight`, so one that was not logged at night can still be.
+ * while its log keeps the calendar date it always had. During the morning, the doses of the night before stay in the list
+ * as `lastNight`, so one that was not logged at night still can be.
  */
 export function dayDoses(meds: Med[], logs: MedLog[], nowISO: string): DayDose[] {
   const day = turnDay(nowISO), byId = new Map(logs.map((l) => [l.id, l]));
@@ -31,9 +31,9 @@ export function dayDoses(meds: Med[], logs: MedLog[], nowISO: string): DayDose[]
     const id = logId(med.id, date, time);
     return { id, med, date, time, turno: turnoOf(`${date}T${time}`), lastNight, log: byId.get(id) };
   }));
-  const early = (t: string) => t < '05:00';
+  const early = (t: string) => t < '05:00', morning = turnoOf(nowISO) === 'manha';
   return [
-    ...(nowISO.slice(0, 10) === day ? on(day, early, true) : []),
+    ...(morning ? [...on(shiftDate(day, -1), (t) => t >= '18:00', true), ...on(day, early, true)] : []),
     ...on(day, (t) => !early(t)),
     ...on(shiftDate(day, 1), early),
   ].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));

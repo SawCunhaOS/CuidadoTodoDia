@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { useStore } from '@/app/store';
 import { EntryTable } from '@/features/history/EntryTable';
 import { Figures } from '@/features/history/Figures';
+import { ValueChart } from '@/features/history/HistoryCharts';
 import type { Checks } from '@/features/integrity/integrity';
 import { classifyGlucose, shareInRange, targetGroup } from '@/shared/lib/glucose';
 import { periodStart } from '@/shared/lib/readings';
@@ -11,14 +13,16 @@ import { Badge } from '@/shared/ui/Badge';
 export function GlucoseHistory({ periodo, checks }: { periodo: string; checks: Checks }) {
   const { profile, age, now } = useStore();
   const { t } = useI18n(), G = t.glucose;
-  const min = periodStart(periodo, now), rows = (profile.glucose ?? []).filter((g) => !min || g.dt >= min);
+  const min = periodStart(periodo, now), rows = useMemo(() => (profile.glucose ?? []).filter((g) => !min || g.dt >= min), [profile.glucose, min]);
+  const points = useMemo(() => rows.map((g) => ({ dt: g.dt, value: g.value })), [rows]);
   const group = targetGroup(age?.years ?? null, profile.elderlyCare), pct = shareInRange(rows);
   const read = (g: (typeof rows)[number]) => classifyGlucose(g.value, g.moment, profile.diabetesMode, group);
   return (
     <>
       {rows.length > 0 && (
-        <div className="history__main">
+        <div className="history__main answer">
           <Figures items={[[t.report.kpiGluMean, `${Math.round(rows.reduce((a, g) => a + g.value, 0) / rows.length)} mg/dL`], [t.report.kpiGluRange, `${pct}%`]]} />
+          <ValueChart points={points} title={G.value} />
           <p className="help">{profile.diabetesMode === 'treatment' ? G.source : `${G.monitoringNote} ${G.capillaryNote}`}</p>
         </div>
       )}

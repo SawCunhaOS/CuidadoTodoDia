@@ -20,7 +20,7 @@ const STEP = 30;
 const ON_PAPER = 200;
 
 /**
- * Entries of one kind, newest first, grouped by day: rows that unfold in the app, a dense table on desktop, always a table
+ * Entries of one kind, newest first, grouped by day (a day with a single entry carries its date in the row): rows that unfold in the app, a dense table on desktop, always a table
  * on paper. One markup, with the roles written out, since CSS turns the table into a grid on small screens.
  */
 export function EntryTable<T extends Entry>({ title, count, category, checks, rows, columns, empty }: Props<T>) {
@@ -61,13 +61,13 @@ export function EntryTable<T extends Entry>({ title, count, category, checks, ro
           </thead>
           {days.map(({ day, from, rows: list }) => (
             <tbody role="rowgroup" key={day}>
-              <tr role="row" className={from < limit ? 'entries__day' : 'entries__day entries__late'}><th role="rowheader" scope="rowgroup" colSpan={span}>{dayName(day)}</th></tr>
+              <tr role="row" className={from < limit ? 'entries__day' : 'entries__day entries__late'} data-single={list.length === 1 || undefined}><th role="rowheader" scope="rowgroup" colSpan={span}>{dayName(day)}</th></tr>
               {list.map((r, i) => {
                 const shown = open === r.id, turno = turnoOf(r.dt), time = f.time(r.dt.slice(11, 16));
                 return (
                   <tr role="row" key={r.id} className={from + i < limit ? 'entries__row' : 'entries__row entries__late'} data-open={shown}>
                     <td role="cell"><span className="swatch" data-tone={turno} /><span className="visually-hidden">{t.turnos[turno]}</span></td>
-                    <td role="cell" data-kind="time">{time}</td>
+                    <td role="cell" data-kind="time">{list.length === 1 && <span className="entries__date" aria-hidden="true">{r.dt.slice(0, 4) === today.slice(0, 4) ? f.dayShort(r.dt) : f.date(r.dt)}</span>}{time}</td>
                     {columns.map((c) => {
                       const value = c.cell(r);
                       return <td role="cell" key={c.label} data-kind={c.kind === 'text' ? 'main' : c.kind} data-text={c.kind === 'text' || undefined} data-l={c.label} data-none={!value || undefined}>{value || (c.kind === 'more' && '–')}</td>;

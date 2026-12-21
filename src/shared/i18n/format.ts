@@ -7,6 +7,8 @@ export interface Format {
   dateTime: (iso: string) => string;
   /** day, month and time, for chart axes */
   dayMonth: (iso: string) => string;
+  /** day and month */
+  dayShort: (iso: string) => string;
   /** month and year, for monthly averages */
   monthYear: (iso: string) => string;
   time: (hhmm: string) => string;
@@ -21,6 +23,11 @@ export interface Format {
   parseDate: (text: string) => string;
   /** typed time ('7:40', '0740', '7:40 PM') to 'HH:mm', or '' */
   parseTime: (text: string) => string;
+  /**
+   * typed number ('1.000' and '0,5' in pt-BR and es, '1,000' and '0.5' in en), NaN when empty or unclear: the other
+   * separator followed by three digits could mean a thousand or one, so it is refused rather than guessed
+   */
+  parseNumber: (text: string) => number;
   /** whether this locale shows a 12-hour clock */
   h12: boolean;
 }
@@ -65,16 +72,24 @@ export function makeFormat(locale: string): Format {
     return `${pad(h)}:${pad(min)}`;
   }
 
+  const thousands = locale.startsWith('en') ? ',' : '.', point = thousands === ',' ? '.' : ',';
+  function parseNumber(text: string): number {
+    const s = text.trim();
+    if (new RegExp(`^\\d{1,3}(\\${thousands}\\d{3})+(\\${point}\\d+)?$`).test(s)) return Number(s.split(thousands).join('').replace(point, '.'));
+    return /^\d+([.,]\d+)?$/.test(s) && !/[.,]\d{3}$/.test(s) ? Number(s.replace(',', '.')) : NaN;
+  }
+
   return {
     date: (iso) => date.format(asDate(iso)),
     dateTime: (iso) => `${date.format(asDate(iso))} ${time.format(asDate(iso))}`,
     dayMonth: (iso) => `${dayMonth.format(asDate(iso))} ${time.format(asDate(iso))}`,
+    dayShort: (iso) => dayMonth.format(asDate(iso)),
     monthYear: (iso) => monthYear.format(asDate(iso)),
     time: (hhmm) => time.format(new Date(`2000-01-01T${hhmm}`)),
     longDay: (d) => longDay.format(d).replace('-feira', ''),
     weekday: (d) => weekday.format(new Date(2026, 10, 1 + d)), // 1 Nov 2026 is a Sunday
     weekdayLong: (iso) => weekdayLong.format(asDate(iso)).replace('-feira', ''),
     number: (n) => number.format(n),
-    parseDate, parseTime, h12: !!h12,
+    parseDate, parseTime, parseNumber, h12: !!h12,
   };
 }

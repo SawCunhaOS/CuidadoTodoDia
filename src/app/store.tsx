@@ -5,7 +5,7 @@ import { annulIn } from '@/shared/lib/readings';
 import { needsSigning, signProfile } from '@/shared/lib/signing';
 import { useI18n } from '@/shared/i18n';
 import type { Profile, Reading } from '@/shared/lib/readings';
-import { askPersist, createAppStore, newState, restore, type AppState, type Boot, type Engine } from '@/shared/lib/storage';
+import { askPersist, createAppStore, newState, restore, type AppState, type Boot } from '@/shared/lib/storage';
 import { parseShare } from '@/features/exports/lib/share';
 
 export type Mode = 'light' | 'dark';
@@ -19,7 +19,7 @@ const formOpen = () => !!document.querySelector('dialog[open], [data-hold]');
 
 interface Store {
   state: AppState; profile: Profile; age: Age | null; scheme: Scheme;
-  readOnly: boolean; engine: Engine; storageOk: boolean; nearFull: boolean; now: Date; mode: Mode; justSaved: string | null;
+  readOnly: boolean; storageOk: boolean; nearFull: boolean; now: Date; mode: Mode; justSaved: string | null;
   flash: (Flash & { path: string; profileId: string }) | null;
   /** the person a tapped reminder was for, while a form of someone else is open */
   reminderFor: Profile | null;
@@ -99,7 +99,7 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
     setState((s) => ({ ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, records: fn(p.records) } : p)) }));
 
   const store: Store = {
-    state, profile, age, scheme, readOnly, engine: boot.engine, storageOk, nearFull, now, mode, justSaved, flash,
+    state, profile, age, scheme, readOnly, storageOk, nearFull, now, mode, justSaved, flash,
     reminderFor: state.profiles.find((p) => p.id === waiting && p.id !== profile.id) ?? null,
 
     toggleMode() {

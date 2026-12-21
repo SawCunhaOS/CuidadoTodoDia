@@ -1,8 +1,9 @@
 import { useState, type SubmitEvent } from 'react';
 import { ageOf } from '@/shared/lib/clinical';
-import { field } from '@/shared/lib/form';
+import { field, unread } from '@/shared/lib/form';
 import { useI18n } from '@/shared/i18n';
 import { DateField } from '@/shared/ui/DateField';
+import { Icon } from '@/shared/ui/Icon';
 import { uid, type Profile } from '@/shared/lib/readings';
 
 interface Props {
@@ -14,13 +15,14 @@ interface Props {
 /** Names, dates and health details save as each field is left; only the new-profile row is a form with a button. */
 export function ProfilesDialog({ profiles, onChange, onDelete, onCreate, onSaved }: Props) {
   const { t } = useI18n();
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<'npName' | 'npBirth' | null>(null);
   function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const fm = e.currentTarget, fd = new FormData(fm), name = field(fd, 'name').trim(), birth = field(fd, 'birth');
-    if (!name) { setInvalid(true); (fm.elements.namedItem('name') as HTMLInputElement).focus(); return; }
-    setInvalid(false);
-    onCreate({ id: uid(), name, birth: ageOf(birth) ? birth : '', records: [] });
+    const bad = !name ? 'npName' : unread(fm, 'npBirth', 'birth') || (birth && !ageOf(birth)) ? 'npBirth' : null;
+    setInvalid(bad);
+    if (bad) { document.getElementById(bad)?.focus(); return; }
+    onCreate({ id: uid(), name, birth, records: [] });
     onSaved();
   }
   return (
@@ -44,8 +46,8 @@ export function ProfilesDialog({ profiles, onChange, onDelete, onCreate, onSaved
         ))}
       </div>
       <form className="profile-row profile-row--new" onSubmit={create} noValidate>
-        <div className="field"><label htmlFor="npName">{t.profiles.newProfile}</label><input type="text" id="npName" name="name" placeholder={t.profiles.placeholder} maxLength={40} required aria-invalid={invalid || undefined} /></div>
-        <div className="field"><label htmlFor="npBirth">{t.profiles.birth}</label><DateField id="npBirth" name="birth" /></div>
+        <div className="field"><label htmlFor="npName">{t.profiles.newProfile}</label><input type="text" id="npName" name="name" placeholder={t.profiles.placeholder} maxLength={40} required aria-invalid={invalid === 'npName' || undefined} aria-describedby={invalid === 'npName' ? 'npName-msg' : undefined} />{invalid === 'npName' && <p className="field__error" id="npName-msg">{t.welcome.errName}</p>}</div>
+        <div className="field"><label htmlFor="npBirth">{t.profiles.birth}</label><DateField id="npBirth" name="birth" error={invalid === 'npBirth' ? t.fields.badBirth : undefined} /></div>
         <button className="btn" type="submit">{t.profiles.create}</button>
       </form>
     </>
@@ -57,7 +59,7 @@ function HealthDetails({ p, onChange }: { p: Profile; onChange: Props['onChange'
   const { t } = useI18n(), P = t.profiles, age = ageOf(p.birth);
   return (
     <details className="profile-more">
-      <summary>{P.more}</summary>
+      <summary>{P.more}<Icon name="down" /></summary>
       <div className="form-grid">
         <div className="field">
           <label htmlFor={`ph-${p.id}`}>{P.height}</label>

@@ -94,6 +94,7 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
     if (!arm) e.fArm = M.errArm;
     if (!date) e.fDate = t.form.errDt;
     else if (!time) e.fTime = t.form.errDt;
+    else if (`${date}T${time}` > localISO(new Date())) e.fDate = t.form.errFuture;
     if (Object.keys(e).length) { fail(e); return; }
     const ms = [...done, toMeasure(row)!];
     onSave(cleanRecord({
@@ -135,8 +136,8 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
         <h2 id="formTitle" tabIndex={-1}>{M.startBp}</h2>
         <ForWhom />
         {count > 1 && <p className="entry__step">{M.step(Math.min(i + 1, count), count)}</p>}
-        {i === 0 && <button className="btn btn--text entry__guide" type="button" onClick={onGuide}>{M.howTo}</button>}
       </div>
+      {i === 0 && <button className="btn btn--text entry__guide" type="button" onClick={onGuide}>{M.howTo}</button>}
 
       {pause ? <Pause done={done} onDone={() => { setPause(false); focusSoon('fSys'); }} /> : (
         <form onSubmit={submit} noValidate aria-labelledby="formTitle" className="entry__form"
@@ -195,8 +196,7 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
                 {!last && <p className="help">{M.bothArms}</p>}
               </fieldset>
               <fieldset><legend>{t.form.position}</legend>{keys('pos', POSITIONS, t.position, last?.pos || 'sitting')}</fieldset>
-              <WhenField prefix="f" defaultValue={startedAt} invalid={errs.fDate ? 'fDate' : errs.fTime ? 'fTime' : undefined} />
-              {err('fDate')}{err('fTime')}
+              <WhenField prefix="f" defaultValue={startedAt} errors={errs} />
 
               <button className="btn btn--text entry__more" type="button" aria-expanded={open} aria-controls="formMore" onClick={() => setMore(!open)}>
                 {t.form.more(extras)}<Icon name="down" />

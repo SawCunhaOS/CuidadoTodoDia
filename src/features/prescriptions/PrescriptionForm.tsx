@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { useStore } from '@/app/store';
-import { medLabel } from '@/features/meds/lib/schedule';
+import { medName } from '@/features/meds/lib/schedule';
 import { ForWhom } from '@/features/profiles/ForWhom';
 import { localISO } from '@/shared/lib/clinical';
 import { field } from '@/shared/lib/form';
@@ -25,7 +25,7 @@ export function PrescriptionForm({ from, renew, onSaved, onCancel }: Props) {
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget), issued = field(fd, 'issued'), typed = field(fd, 'otherDays').trim(), validDays = days === 'other' ? Number(typed || NaN) : Number(days);
-    const err = !issued ? { id: 'rxIssued', msg: X.errIssued } : !days ? { id: 'rx-30', msg: X.errValid }
+    const err = !issued ? { id: 'rxIssued', msg: X.errIssued } : issued > localISO(now).slice(0, 10) ? { id: 'rxIssued', msg: X.errFuture } : !days ? { id: 'rx-30', msg: X.errValid }
       : !Number.isInteger(validDays) || validDays < 1 || validDays > 730 ? { id: 'rxOther', msg: X.errDays } : null;
     if (err) { setError(err); document.getElementById(err.id)?.focus(); return; }
     const next = { id: kept?.id ?? uid(), issued, validDays, medIds: fd.getAll('rxMed'), note: field(fd, 'note') };
@@ -39,8 +39,7 @@ export function PrescriptionForm({ from, renew, onSaved, onCancel }: Props) {
       <div className="entry__head"><h2 id="sheetTitle" tabIndex={-1}>{renew ? X.renewTitle : from ? X.editTitle : X.newTitle}</h2><ForWhom /></div>
       <div className="field">
         <label htmlFor="rxIssued">{X.issued}</label>
-        <DateField id="rxIssued" name="issued" defaultValue={kept?.issued ?? (renew ? localISO(now).slice(0, 10) : undefined)} invalid={error?.id === 'rxIssued' || undefined} />
-        {err('rxIssued')}
+        <DateField id="rxIssued" name="issued" defaultValue={kept?.issued ?? (renew ? localISO(now).slice(0, 10) : undefined)} error={error?.id === 'rxIssued' ? error.msg : undefined} />
       </div>
       <fieldset aria-describedby={error?.id === 'rx-30' ? 'rxErr' : 'rxHelp'}>
         <legend>{X.valid}</legend>
@@ -64,7 +63,7 @@ export function PrescriptionForm({ from, renew, onSaved, onCancel }: Props) {
       )}
       <fieldset>
         <legend>{X.meds}</legend>
-        {meds.length ? meds.map((m) => <label className="check" key={m.id}><input type="checkbox" name="rxMed" value={m.id} defaultChecked={from?.medIds.includes(m.id)} />{medLabel(m)}</label>) : <p className="help">{X.noMeds}</p>}
+        {meds.length ? meds.map((m) => <label className="check" key={m.id}><input type="checkbox" name="rxMed" value={m.id} defaultChecked={from?.medIds.includes(m.id)} /><span>{medName(m)}{m.dose && <small>{m.dose}</small>}</span></label>) : <p className="help">{X.noMeds}</p>}
       </fieldset>
       <div className="field">
         <label htmlFor="rxNote">{X.note}</label>

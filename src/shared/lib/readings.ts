@@ -204,11 +204,18 @@ export function bucketAverages(rs: Reading[], unit: BucketUnit): Bucket[] {
   return out;
 }
 
+/** The same grouping for a single value (glucose, weight), one decimal; `ps` is sorted by date. */
+export function bucketValues(ps: { dt: string; value: number }[], unit: BucketUnit): { dt: string; value: number }[] {
+  const groups = new Map<string, number[]>();
+  for (const p of ps) { const k = bucketKey(p.dt, unit), g = groups.get(k); if (g) g.push(p.value); else groups.set(k, [p.value]); }
+  return [...groups].map(([k, g]) => ({ dt: k + 'T12:00', value: Math.round((10 * g.reduce((a, b) => a + b, 0)) / g.length) / 10 }));
+}
+
 /**
  * How a chart groups its points so it stays readable and fast: every reading up to 180 days,
  * weekly averages up to two years, monthly averages beyond.
  */
-export function chartUnit(rs: Reading[]): 'reading' | 'week' | 'month' {
+export function chartUnit(rs: { dt: string }[]): 'reading' | 'week' | 'month' {
   if (rs.length < 2) return 'reading';
   const days = (+new Date(rs[rs.length - 1].dt) - +new Date(rs[0].dt)) / 864e5;
   return days > 730 ? 'month' : days > 180 ? 'week' : 'reading';

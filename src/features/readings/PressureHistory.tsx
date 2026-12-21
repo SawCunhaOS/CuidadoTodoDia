@@ -49,10 +49,9 @@ export function PressureHistory({ filters, onClearFilters, checks }: { filters: 
             return (b || r.irregular) && <>{r.bpm} {b && <Badge sev={b.sev}>{t.bpmClass[b.key]}</Badge>}{r.irregular && <> <span className="small">{t.irregular.short}</span></>}</>;
           } },
           { label: R.detailsShort, kind: 'more', cell: (r) => {
-            const d = detailLabels(t, r);
-            return [r.series && R.avgOf(r.series.length, seriesText(r)), d.arm && t.armDetail(d.arm), d.pos, r.med && r.med !== 'na' ? d.med : ''].filter(Boolean).join(', ');
+            const d = detailLabels(t, r), notes = [d.feelings, r.note].filter(Boolean).join('. ');
+            return [r.series && R.avgOf(r.series.length, seriesText(r)), d.arm && t.armDetail(d.arm), d.pos, r.med && r.med !== 'na' ? d.med : ''].filter(Boolean).join(', ') + (notes && ` · ${notes}`);
           } },
-          { label: R.notesShort, kind: 'more', cell: (r) => [detailLabels(t, r).feelings, r.note].filter(Boolean).join('. ') },
         ]} />
     </>
   );

@@ -37,6 +37,19 @@ export function putDose(p: Profile, entry: MedLog): Profile {
   };
 }
 
+/**
+ * What the person counted, or undefined to stop counting. A new count already includes the doses logged before it, so
+ * those no longer give anything back; changing only the dose or the notice keeps them tied to the stock.
+ */
+export function setStock(p: Profile, medId: string, stock: Stock | undefined): Profile {
+  const recounted = p.meds?.find((m) => m.id === medId)?.stock?.qty !== stock?.qty;
+  return {
+    ...p,
+    meds: p.meds?.map((m) => { if (m.id !== medId) return m; const { stock: _old, ...rest } = m; return stock ? { ...rest, stock } : rest; }),
+    ...(recounted && p.medLogs ? { medLogs: p.medLogs.map((l) => { if (l.medId !== medId || !l.used) return l; const { used: _used, ...rest } = l; return rest; }) } : {}),
+  };
+}
+
 /** "Bought more": adds to what is there. */
 export const addStock = (p: Profile, medId: string, qty: number): Profile => ({ ...p, meds: setQty(p.meds, medId, (q) => q + qty) });
 

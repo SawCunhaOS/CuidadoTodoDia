@@ -5,7 +5,7 @@ import type { Checks } from '@/features/integrity/integrity';
 import { periodStart } from '@/shared/lib/readings';
 import { useI18n } from '@/shared/i18n';
 import { Badge } from '@/shared/ui/Badge';
-import { medLabel, medSchedule, periodAdherence } from './lib/schedule';
+import { glue, medName, medSchedule, periodAdherence } from './lib/schedule';
 
 /** Medicines of the profile, adherence for the period and every logged dose, newest first. */
 export function MedsHistory({ periodo, checks }: { periodo: string; checks: Checks }) {
@@ -19,8 +19,8 @@ export function MedsHistory({ periodo, checks }: { periodo: string; checks: Chec
     <>
       <div className="history__main">
         {a && <><Figures items={[[t.report.kpiAdherence, `${a.pct}%`], [t.report.kpiDoses, `${a.taken} / ${a.expected}`]]} /><p className="help">{D.adherenceNote}</p></>}
-        {!meds.length ? <p className="empty">{t.report.noMeds}</p> : (
-          <ul className="doses">{meds.map((m) => <li key={m.id}><p><strong>{medLabel(m)}</strong><small>{medSchedule(m, i18n)}</small></p></li>)}</ul>
+        {!meds.length ? <p className="empty">{t.meds.empty}</p> : (
+          <ul className="doses">{meds.map((m) => <li key={m.id}><p><strong>{medName(m)}</strong><small>{[m.dose && glue(m.dose), medSchedule(m, i18n)].filter(Boolean).join(' · ')}</small></p></li>)}</ul>
         )}
       </div>
       <EntryTable title={H.medLogs} category="medLog" checks={checks} rows={rows} empty={H.medLogsEmpty}

@@ -5,6 +5,8 @@ import type { Profile } from '@/shared/lib/readings';
 import { verifyProfile } from '@/shared/lib/signing';
 import { useI18n } from '@/shared/i18n';
 import { Badge } from '@/shared/ui/Badge';
+import { Icon } from '@/shared/ui/Icon';
+import { focusSoon } from '@/shared/lib/focus';
 
 export type Checks = Map<string, Check> | null;
 
@@ -28,7 +30,7 @@ export function IntegrityBadge({ checks, category, id, hash }: { checks: Checks;
   const { t } = useI18n();
   const c = checks?.get(`${category}:${id}`);
   if (!c || !hash) return null;
-  return <Badge sev={c === 'valid' ? 0 : 3}>{c === 'valid' ? <>{t.integrity.valid} <span className="mono">#{hash.slice(0, 6)}</span></> : t.integrity.mismatch}</Badge>;
+  return <Badge sev={c === 'valid' ? 0 : 3} nowrap>{c === 'valid' ? <>{t.integrity.valid} <span className="mono">#{hash.slice(0, 6)}</span></> : t.integrity.mismatch}</Badge>;
 }
 
 /** Asks why (spec §6.3) and annuls; cancelling the prompt does nothing. */
@@ -37,7 +39,9 @@ export function useAnnul() {
   const { t } = useI18n();
   return (category: Category, id: string) => {
     const reason = prompt(t.integrity.annulPrompt);
-    if (reason !== null) annul(category, id, reason);
+    if (reason === null) return;
+    annul(category, id, reason);
+    focusSoon('entriesTitle'); // the row leaves with its button
   };
 }
 
@@ -54,7 +58,7 @@ export function IntegritySection({ checks }: { checks: Checks }) {
       <p className="help">{I.note}</p>
       {annulled.length > 0 && (
         <details>
-          <summary>{I.annulledTitle(annulled.length)}</summary>
+          <summary>{I.annulledTitle(annulled.length)}<Icon name="down" /></summary>
           <ul className="annulled">
             {[...annulled].reverse().map((a) => {
               const r = a.record as unknown as Record<string, unknown>;

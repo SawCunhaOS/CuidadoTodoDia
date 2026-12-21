@@ -4,8 +4,10 @@ import { useStore } from '@/app/store';
 import { useSheet } from '@/app/useSheet';
 import { useBackup } from '@/features/exports/useBackup';
 import { DoseActions } from '@/features/meds/DoseActions';
+import { glue, medName } from '@/features/meds/lib/schedule';
 import { useDoseLog } from '@/features/meds/useDoseLog';
 import { localISO } from '@/shared/lib/clinical';
+import { focusSoon } from '@/shared/lib/focus';
 import type { DayDose, Dose } from '@/shared/lib/day';
 import { nextDose } from '@/shared/lib/meds';
 import { EXPIRES_SOON, byExpiry, daysValid } from '@/shared/lib/prescriptions';
@@ -21,7 +23,7 @@ const SHOWN = 3;
 const SOON = 30;
 
 /** A quiet line under the doses: something to look after that is not due at an hour. */
-interface Notice { id: string; icon: IconName; text: string; /** the end of the line, out of sight on phones */ extra?: string; to?: string; actions?: ReactNode }
+interface Notice { id: string; icon: IconName; text: string; /** the end of the line; a short second one on phones */ extra?: string; to?: string; actions?: ReactNode }
 const NOTICES = 3;
 
 /** "What is left": doses with no log and their buttons, then the next one, then the notices (visit, stock, prescription, backup). Nothing to say, nothing on screen. */
@@ -39,11 +41,11 @@ export function Todo({ missed }: { missed: DayDose[] }) {
   // the card goes away with its dose: say what was saved and leave focus where the next one would be
   const logged = (id: string) => (text: string) => {
     say({ text, undo: () => undo(id) });
-    requestAnimationFrame(() => (document.getElementById('todoTitle') ?? document.getElementById('pageTitle'))?.focus({ preventScroll: true }));
+    focusSoon('todoTitle', 'pageTitle');
   };
   const card = (d: Dose, caption: string, actions = true) => (
     <li key={d.id}>
-      <p id={`todo-${d.id}`}><span>{caption}</span><strong>{[d.med.name, d.med.strength].filter(Boolean).join(', ')}</strong>{d.med.dose && <span>{d.med.dose}</span>}</p>
+      <p id={`todo-${d.id}`}><span>{caption}</span><strong>{medName(d.med)}</strong>{d.med.dose && <span>{glue(d.med.dose)}</span>}</p>
       {actions && <DoseActions dose={d} nameId={`todo-${d.id}`} primary onLogged={logged(d.id)} />}
     </li>
   );
@@ -60,10 +62,10 @@ export function Todo({ missed }: { missed: DayDose[] }) {
     })),
     ...(backup.due ? [{
       id: 'backup', icon: 'download' as const, text: backup.due.days === null ? t.backup.never : t.backup.ago(backup.due.days),
-      actions: <><button className="btn btn--text" type="button" onClick={backup.save}>{t.backup.make}</button><button className="btn btn--quiet" type="button" aria-label={t.backup.later} title={t.backup.later} onClick={backup.snooze}><Icon name="close" size={18} /></button></>,
+      actions: <><button className="btn btn--text" type="button" onClick={() => { backup.save(); focusSoon('todoTitle', 'pageTitle'); }}>{t.backup.make}</button><button className="btn btn--quiet" type="button" aria-label={t.backup.later} title={t.backup.later} onClick={() => { backup.snooze(); focusSoon('todoTitle', 'pageTitle'); }}><Icon name="close" size={18} /></button></>,
     }] : []),
   ];
-  const shown = allNotices ? notices : notices.slice(0, NOTICES);
+  const rest = notices.length - NOTICES;
   if (!missed.length && !next && !notices.length) return null;
 
   return (
@@ -72,7 +74,7 @@ export function Todo({ missed }: { missed: DayDose[] }) {
       {missed.length > 0 ? (
         <>
           <ul className="todo__card">
-            {missed.slice(0, SHOWN).map((d) => card(d, d.date === nowISO.slice(0, 10) ? T.missed(f.time(d.time)) : T.missedOn(f.time(d.time), f.date(d.date))))}
+            {missed.slice(0, SHOWN).map((d) => card(d, (d.date === nowISO.slice(0, 10) ? T.missed : T.missedYesterday)(f.time(d.time))))}
             {missed.length > SHOWN && <li><button className="btn btn--text" type="button" aria-haspopup="dialog" onClick={() => open('registrar=remedio')}>{T.more(missed.length - SHOWN)}</button></li>}
           </ul>
           {next && <p className="todo__next"><Icon name="pill" /><span>{T.next(when)}, <strong>{left}</strong></span></p>}
@@ -82,13 +84,21 @@ export function Todo({ missed }: { missed: DayDose[] }) {
         <ul className="todo__card">{card(next, `${T.next(when)}, ${left}`, next.minutes <= SOON)}</ul>
       )}
       {notices.length > 0 && (
-        <ul className="todo__notices">
-          {shown.map((n) => {
-            const text = <span className="notice-line__text">{n.text}{n.extra && <span className="notice-line__extra"> · {n.extra}</span>}</span>;
-            return n.to ? <li key={n.id}><Link className="notice-line" to={n.to}><Icon name={n.icon} />{text}<Icon name="chevron" size={18} /></Link></li>
-              : <li key={n.id} className="notice-line"><Icon name={n.icon} />{text}{n.actions}</li>;
+        // a short phone shows one and says how many more; CSS picks, so nothing is built twice
+        <ul className="todo__notices" data-all={allNotices || undefined}>
+          {notices.map((n, i) => {
+            const text = <span className="notice-line__text">{glue(n.text)}{n.extra && <span className="notice-line__extra"><span className="notice-line__dot"> · </span>{glue(n.extra)}</span>}</span>;
+            const rank = i >= NOTICES ? 'extra' : i ? 'second' : undefined;
+            return n.to ? <li key={n.id} id={`notice-${i}`} tabIndex={-1} data-rank={rank}><Link className="notice-line" to={n.to}><Icon name={n.icon} />{text}<Icon name="chevron" size={18} /></Link></li>
+              : <li key={n.id} id={`notice-${i}`} tabIndex={-1} data-rank={rank} className="notice-line"><Icon name={n.icon} />{text}{n.actions}</li>;
           })}
-          {notices.length > shown.length && <li><button className="btn btn--text" type="button" onClick={() => setAllNotices(true)}>{T.moreNotices(notices.length - shown.length)}</button></li>}
+          {!allNotices && notices.length > 1 && (
+            <li className="todo__more" data-tall={rest > 0 || undefined}>
+              <button className="btn btn--text" type="button" onClick={() => { setAllNotices(true); focusSoon('notice-1'); }}>
+                <span className="on-short">{T.moreNotices(notices.length - 1)}</span>{rest > 0 && <span className="on-tall">{T.moreNotices(rest)}</span>}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </section>

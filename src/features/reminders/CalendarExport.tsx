@@ -48,7 +48,7 @@ export function CalendarExport() {
 
   return (
     <details className="rem-calendar">
-      <summary>{C.title}<Icon name="chevron" /></summary>
+      <summary>{C.title}<Icon name="down" /></summary>
       <div className="stack">
         <p className="small">{C.body}</p>
         <p className="small muted">{C.privacy}</p>
@@ -59,7 +59,7 @@ export function CalendarExport() {
         <div><button className="btn" type="button" onClick={build}>{C.download}</button></div>
         <p className="help" aria-live="polite">{done ? C.done : ''}</p>
         <details>
-          <summary className="small">{C.google}</summary>
+          <summary className="small">{C.google}<Icon name="down" /></summary>
           <p className="small muted">{C.googleHint}</p>
           <ul className="small">
             {events().map((e) => (

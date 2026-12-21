@@ -25,7 +25,8 @@ export interface Med {
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d\d-\d\d$/;
 const pick = <T extends string>(v: unknown, opts: readonly T[]) => (opts as readonly string[]).includes(text(v)) ? (text(v) as T) : undefined;
 
-/** Medicines from untrusted data (backup, link). A name is required; at most 30. */
+export const MAX_MEDS = 30;
+/** Medicines from untrusted data (backup, link). A name is required; at most MAX_MEDS. */
 export function cleanMeds(x: unknown): Med[] {
   if (!Array.isArray(x)) return [];
   return x.filter(isObject).map((m): Med => {
@@ -45,7 +46,7 @@ export function cleanMeds(x: unknown): Med[] {
       active: m.active !== false,
       ...(stock ? { stock } : {}),
     };
-  }).filter((m) => m.name).slice(0, 30);
+  }).filter((m) => m.name).slice(0, MAX_MEDS);
 }
 
 /** Times this medicine is due on a date ('YYYY-MM-DD'): none when paused, "when needed", outside its dates or on another weekday. */

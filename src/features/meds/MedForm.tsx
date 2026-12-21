@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { useStore } from '@/app/store';
 import { ForWhom } from '@/features/profiles/ForWhom';
-import { field } from '@/shared/lib/form';
+import { field, unread } from '@/shared/lib/form';
 import { useI18n } from '@/shared/i18n';
 import { MED_FORMS, MED_INSTRUCTIONS, MED_PURPOSES, cleanMeds, type Med } from '@/shared/lib/meds';
 import { uid } from '@/shared/lib/readings';
@@ -28,19 +28,26 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget), name = field(fd, 'medName').trim();
     const times = SLOTS.map((i) => field(fd, `medTime${i}`)).filter(Boolean), days = fd.getAll('medDay').map(Number);
+    const start = field(fd, 'medStart'), end = field(fd, 'medEnd'), form = e.currentTarget;
+    // text that is not an hour or a date would vanish with a "saved": it stops here, at its own field
+    const badTime = SLOTS.map((i) => `medTime${i}`).find((k) => unread(form, k, k)), badDate = ['medStart', 'medEnd'].find((k) => unread(form, k, k));
     const err = !name ? { id: 'medName', msg: M.errName }
+      : freq === 'weekdays' && !days.length ? { id: `medDay-${DAYS[0]}`, msg: M.errDays }
+      : badTime ? { id: badTime, msg: t.fields.badTime }
       : freq !== 'sos' && !times.length ? { id: 'medTime0', msg: M.errTimes }
-      : freq === 'weekdays' && !days.length ? { id: 'medDay-1', msg: M.errDays } : null;
+      : badDate ? { id: badDate, msg: t.fields.badDate }
+      : start && end && end < start ? { id: 'medEnd', msg: M.errEnd } : null;
     if (err) { setError(err); document.getElementById(err.id)?.focus(); return; }
     const next = {
       id: med?.id ?? uid(), name, strength: field(fd, 'medStrength'), dose: field(fd, 'medDose'), form: field(fd, 'medForm'),
-      freq, times, days, start: field(fd, 'medStart'), end: field(fd, 'medEnd'),
+      freq, times, days, start, end,
       instructions: fd.getAll('medInstr'), purpose: field(fd, 'medPurpose'), active: fd.get('medActive') === 'on', stock: med?.stock,
     };
     save(med ? meds.map((m) => (m.id === med.id ? next : m)) : [...meds, next]);
     onSaved(M.saved(name));
   }
 
+  const errorOf = (id: string) => (error?.id === id ? error.msg : undefined);
   return (
     <form className="meds-form" onSubmit={submit} noValidate aria-labelledby="sheetTitle">
       <div className="entry__head"><h2 id="sheetTitle" tabIndex={-1}>{med ? M.editTitle(med.name) : M.addNew}</h2><ForWhom /></div>
@@ -48,8 +55,9 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
       <legend>{M.groupWhat}</legend>
       <div className="form-grid">
         <div className="field span-2">
-          <label htmlFor="medName">{M.name}</label>
-          <input type="text" id="medName" name="medName" list="medNames" maxLength={60} placeholder={M.namePlaceholder} defaultValue={med?.name} aria-invalid={error?.id === 'medName' || undefined} />
+          <label htmlFor="medName">{M.nameLabel}</label>
+          <input type="text" id="medName" name="medName" list="medNames" maxLength={60} placeholder={M.namePlaceholder} defaultValue={med?.name} aria-invalid={!!errorOf('medName') || undefined} aria-describedby={errorOf('medName') && 'medName-msg'} />
+          {errorOf('medName') && <p className="field__error" id="medName-msg">{M.errName}</p>}
           <datalist id="medNames">{[...new Set(meds.map((m) => m.name))].map((n) => <option key={n} value={n} />)}</datalist>
         </div>
         <div className="field">
@@ -82,7 +90,7 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
         </div>
       </fieldset>
       {freq === 'weekdays' && (
-        <fieldset>
+        <fieldset aria-describedby={errorOf('medDay-1') && 'medDay-msg'}>
           <legend className="small">{M.days}</legend>
           <div className="keys keys--chips">
             {DAYS.map((d) => (
@@ -92,24 +100,25 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
               </span>
             ))}
           </div>
+          {errorOf('medDay-1') && <p className="field__error" id="medDay-msg">{M.errDays}</p>}
         </fieldset>
       )}
       {freq !== 'sos' && (
         <fieldset>
           <legend className="small">{M.times}</legend>
-          <div className="form-grid">
+          <div className="form-grid form-grid--times">
             {SLOTS.map((i) => (
               <div className="field" key={i}>
                 <label className="visually-hidden" htmlFor={`medTime${i}`}>{M.time(i + 1)}</label>
-                <TimeField id={`medTime${i}`} name={`medTime${i}`} defaultValue={med?.times[i]} invalid={(i === 0 && error?.id === 'medTime0') || undefined} />
+                <TimeField id={`medTime${i}`} name={`medTime${i}`} defaultValue={med?.times[i]} error={errorOf(`medTime${i}`)} />
               </div>
             ))}
           </div>
         </fieldset>
       )}
       <div className="form-grid">
-        <div className="field span-2"><label htmlFor="medStart">{M.start}</label><DateField id="medStart" name="medStart" defaultValue={med?.start} /></div>
-        <div className="field span-2"><label htmlFor="medEnd">{M.end}</label><DateField id="medEnd" name="medEnd" defaultValue={med?.end} /></div>
+        <div className="field span-2"><label htmlFor="medStart">{M.start}</label><DateField id="medStart" name="medStart" defaultValue={med?.start} error={errorOf('medStart')} /></div>
+        <div className="field span-2"><label htmlFor="medEnd">{M.end}</label><DateField id="medEnd" name="medEnd" defaultValue={med?.end} error={errorOf('medEnd')} /></div>
       </div>
       </fieldset>
       <fieldset className="meds-form__group">
@@ -136,7 +145,6 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
       </div>
       </fieldset>
       {med && <button className="btn btn--text meds-form__del" type="button" onClick={() => { if (confirm(M.confirmDel(medLabel(med)))) { changeProfile((p) => withoutMed(p, med.id)); onSaved(M.removed(med.name)); } }}>{M.del}</button>}
-      <p className="field__error" aria-live="polite">{error?.msg}</p>
       <div className="form-actions">
         <button className="btn btn--primary" type="submit"><Icon name="check" />{med ? M.saveEdit : M.add}</button>
         <button className="btn" type="button" onClick={onCancel}>{t.measure.cancel}</button>

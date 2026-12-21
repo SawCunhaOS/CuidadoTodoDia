@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { useStore } from '@/app/store';
 import { useSheet } from '@/app/useSheet';
 import { useBackup } from '@/features/exports/useBackup';
 import { InstallButton } from '@/features/install/InstallButton';
@@ -11,7 +10,6 @@ import { LanguagePicker, ModeButton } from './Preferences';
 
 /** Everything that is not daily use, each row with its current value: reminders, look, language, backup, install, about. */
 export function SettingsPanel({ onWelcome }: { onWelcome: () => void }) {
-  const { engine } = useStore();
   const { t, f } = useI18n(), S = t.settings;
   const { open } = useSheet();
   const { last, save } = useBackup();
@@ -45,7 +43,7 @@ export function SettingsPanel({ onWelcome }: { onWelcome: () => void }) {
         <h3 id="setAbout">{S.about}</h3>
         <p>{t.footer.disclaimer}</p>
         <p className="help">{t.footer.sources}</p>
-        <p className="help">{t.footer.version(__APP_VERSION__)}. {t.footer.engine(engine)}</p>
+        <p className="help">{t.footer.version(__APP_VERSION__)}</p>
         <a className="btn btn--text" href="https://github.com/SawCunhaOS/CuidadoTodoDia" target="_blank" rel="noopener noreferrer">{t.footer.code}</a>
       </section>
     </div>

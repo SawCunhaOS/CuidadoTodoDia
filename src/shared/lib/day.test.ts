@@ -16,10 +16,12 @@ describe('doses do dia por turno', () => {
     expect(night.map((d) => d.id)).toEqual(['a_2026-12-21_08:00', 'b_2026-12-21_14:00', 'a_2026-12-21_20:00', 'b_2026-12-22_02:00']);
     expect(night.at(-1)).toMatchObject({ turno: 'noite', date: '2026-12-22', lastNight: false });
   });
-  it('depois das 5h, a da madrugada de hoje continua à mão, marcada como da noite passada', () => {
+  it('de manhã, as doses da noite passada continuam à mão, com a chave da data delas; ao meio-dia saem', () => {
     const day = dayDoses(meds, [], '2026-12-21T09:00');
-    expect(ids('2026-12-21T09:00')).toEqual(['b_2026-12-21_02:00', 'a_2026-12-21_08:00', 'b_2026-12-21_14:00', 'a_2026-12-21_20:00', 'b_2026-12-22_02:00']);
-    expect(day.filter((d) => d.lastNight).map((d) => d.time)).toEqual(['02:00']);
+    expect(ids('2026-12-21T11:59')).toEqual(['a_2026-12-20_20:00', 'b_2026-12-21_02:00', 'a_2026-12-21_08:00', 'b_2026-12-21_14:00', 'a_2026-12-21_20:00', 'b_2026-12-22_02:00']);
+    expect(day.filter((d) => d.lastNight).map((d) => d.id)).toEqual(['a_2026-12-20_20:00', 'b_2026-12-21_02:00']);
+    expect(dayDoses(meds, [], '2026-12-21T12:00').some((d) => d.lastNight)).toBe(false);
+    expect(missedDoses(day, '2026-12-21T09:00').map((d) => d.id)).toEqual(['a_2026-12-20_20:00', 'b_2026-12-21_02:00', 'a_2026-12-21_08:00']);
   });
   it('sem registro = horário passado e sem dose anotada; pulada não conta', () => {
     const logs = cleanMedLogs([
@@ -27,7 +29,7 @@ describe('doses do dia por turno', () => {
       { medId: 'b', date: '2026-12-21', time: '14:00', status: 'skipped', at: '2026-12-21T14:05' },
     ]);
     const now = '2026-12-21T20:30';
-    expect(missedDoses(dayDoses(meds, logs, now), now).map((d) => d.id)).toEqual(['b_2026-12-21_02:00', 'a_2026-12-21_20:00']);
+    expect(missedDoses(dayDoses(meds, logs, now), now).map((d) => d.id)).toEqual(['a_2026-12-21_20:00']);
   });
 });
 
