@@ -25,6 +25,7 @@ interface Store {
   reminderFor: Profile | null;
   toggleMode: () => void; say: (f: Flash | null) => void; dismissReminder: () => void;
   selectProfile: (id: string) => void; patchProfile: (id: string, patch: Partial<Profile>) => void;
+  /** changes the active profile from its latest state, all at once (a dose and its stock) */ changeProfile: (fn: (p: Profile) => Profile) => void;
   createProfile: (p: Profile) => void; deleteProfile: (id: string) => void; restoreProfile: (p: Profile) => string;
   saveReading: (r: Reading) => string;
   /** marks an entry as just saved, so Today can show where it landed */
@@ -114,6 +115,7 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
 
     selectProfile: (id) => { setWaiting(null); setState((s) => ({ ...s, activeId: id })); },
     patchProfile: (id, patch) => setState((s) => ({ ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+    changeProfile: (fn) => setState((s) => ({ ...s, profiles: s.profiles.map((p) => (p.id === profile.id ? fn(p) : p)) })),
     createProfile: (p) => setState((s) => ({ ...s, activeId: p.id, profiles: [...s.profiles, p] })),
     deleteProfile: (id) => setState((s) => {
       const profiles = s.profiles.filter((p) => p.id !== id);

@@ -1,16 +1,17 @@
 import { useStore } from '@/app/store';
 import { localISO } from '@/shared/lib/clinical';
 import type { Dose } from '@/shared/lib/day';
-import { cleanMedLogs, type Med, type MedLog, type SkipReason } from '@/shared/lib/meds';
+import type { Med, MedLog, SkipReason } from '@/shared/lib/meds';
 import { uid } from '@/shared/lib/readings';
+import { putDose } from '@/shared/lib/stock';
 import { useI18n } from '@/shared/i18n';
 
-/** Writes doses to the active profile: a scheduled dose has one entry, keyed by its date and time; undoing annuls it. */
+/** Writes doses to the active profile: a scheduled dose has one entry, keyed by its date and time; undoing annuls it. The stock follows. */
 export function useDoseLog() {
-  const { profile, patchProfile, annul, markSaved } = useStore();
+  const { changeProfile, annul, markSaved } = useStore();
   const { t } = useI18n();
   const put = (entry: MedLog) => {
-    patchProfile(profile.id, { medLogs: cleanMedLogs([...(profile.medLogs ?? []).filter((l) => l.id !== entry.id), entry]) });
+    changeProfile((p) => putDose(p, entry));
     markSaved(entry.id);
   };
   const scheduled = ({ id, med, date, time }: Dose) => ({ id, medId: med.id, medName: med.name, date, time });

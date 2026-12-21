@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { useStore } from '@/app/store';
 import { localISO } from '@/shared/lib/clinical';
-import { field } from '@/shared/lib/form';
+import { decimal, field } from '@/shared/lib/form';
 import { bmiOf, cleanAnthro } from '@/shared/lib/anthro';
 import { uid } from '@/shared/lib/readings';
 import { useI18n } from '@/shared/i18n';
@@ -10,8 +10,6 @@ import { WhenField } from '@/shared/ui/DateField';
 import { Icon } from '@/shared/ui/Icon';
 
 interface Props { onDone: (message: string) => void; onCancel: () => void }
-
-const num = (s: string) => (s.trim() ? Number(s.trim().replace(',', '.')) : NaN);
 
 /** Weight, height (filled from the last entry, editable: older adults lose height) and an optional waist. */
 export function AnthroForm({ onDone, onCancel }: Props) {
@@ -24,7 +22,7 @@ export function AnthroForm({ onDone, onCancel }: Props) {
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget), date = field(fd, 'date'), time = field(fd, 'time');
-    const w = num(field(fd, 'weight')), h = num(field(fd, 'height')), waistText = field(fd, 'waist'), waist = num(waistText);
+    const w = decimal(field(fd, 'weight')), h = decimal(field(fd, 'height')), waistText = field(fd, 'waist'), waist = decimal(waistText);
     const err = !(w >= 2 && w <= 400) ? { id: 'aWeight', msg: A.errWeight }
       : !(Number.isInteger(h) && h >= 50 && h <= 250) ? { id: 'aHeight', msg: A.errHeight }
       : waistText.trim() && !(waist >= 30 && waist <= 250) ? { id: 'aWaist', msg: A.errWaist }

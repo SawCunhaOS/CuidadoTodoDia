@@ -4,13 +4,14 @@ import { ageOf, classifyPA, localISO, schemeFor, turnoOf } from '@/shared/lib/cl
 import { classifyGlucose, shareInRange, targetGroup } from '@/shared/lib/glucose';
 import { ageText, schemeText, type I18n } from '@/shared/i18n';
 import { detailLabels } from '@/shared/i18n/labels';
+import { openQuestions } from '@/shared/lib/visits';
 import { dash, inReferenceShare, periodStart, seriesText, stats, type Profile, type Reading } from '@/shared/lib/readings';
 
 /** Above this many entries in one table, the report lists only the summary (the CSV always carries everything). */
 export const REPORT_ROW_LIMIT = 2000;
 
 export interface ReportTable { title?: string; head: string[]; rows: string[][]; cut?: boolean }
-export interface ReportSection { id: 'bp' | 'glucose' | 'weight' | 'meds'; title: string; kpis: [string, string][]; notes: string[]; tables: ReportTable[]; empty?: string }
+export interface ReportSection { id: 'bp' | 'glucose' | 'weight' | 'meds' | 'questions'; title: string; kpis: [string, string][]; notes: string[]; tables: ReportTable[]; /** a numbered list */ items?: string[]; empty?: string }
 export interface Report { title: string; meta: [string, string][]; sections: ReportSection[]; footer: string; cutNote: string }
 
 const table = (head: string[], rows: string[][], title?: string): ReportTable =>
@@ -20,7 +21,7 @@ const table = (head: string[], rows: string[][], title?: string): ReportTable =>
  * The report's content, once: the Report page and its PDF both draw this, so they always say the same thing.
  * `bp` is the period's blood-pressure readings (filtered by the caller); everything else is taken from the profile by period.
  */
-export function buildReport(p: Profile, bp: Reading[], periodo: string, i18n: I18n, now: Date, extra: [string, string][] = []): Report {
+export function buildReport(p: Profile, bp: Reading[], periodo: string, i18n: I18n, now: Date, opt: { /** more lines in the header */ extra?: [string, string][]; /** false leaves the person's questions out */ questions?: boolean } = {}): Report {
   const { t, f } = i18n, R = t.report, min = periodStart(periodo, now) ?? '';
   const age = ageOf(p.birth), years = age?.years ?? null, sc = schemeFor(age), period = t.history.period(periodo);
 
@@ -30,7 +31,7 @@ export function buildReport(p: Profile, bp: Reading[], periodo: string, i18n: I1
     [R.heightLabel, p.heightCm ? `${p.heightCm} cm` : R.none],
     [R.periodLabel, bp.length ? `${period} · ${R.range(f.date(bp[0].dt), f.date(bp[bp.length - 1].dt))}` : period],
     [R.generatedLabel, f.dateTime(localISO(now))],
-    ...extra,
+    ...(opt.extra ?? []),
     [R.rules, R.rulesText(schemeText(t, sc).name)],
   ];
 
@@ -92,5 +93,9 @@ export function buildReport(p: Profile, bp: Reading[], periodo: string, i18n: I1
     [...logs].reverse().map((l) => [f.date(l.date), f.time(l.time || l.at.slice(11, 16)), l.medName, H.medStatus[l.status] + (l.reason ? ` · ${t.doses.reasons[l.reason]}` : '')]), R.dosesList));
   else if (meds.length) mSec.notes.push(R.emptyDoses);
 
-  return { title: R.page, meta, sections: [bpSec, gSec, aSec, mSec], footer: R.footer, cutNote: R.noFullList };
+  // what the person wants to ask, only while open (a shared link has none)
+  const items = opt.questions === false ? [] : openQuestions(p.questions).map((q) => q.text);
+  const qSec: ReportSection[] = items.length ? [{ id: 'questions', title: R.questions, kpis: [], notes: [], tables: [], items }] : [];
+
+  return { title: R.page, meta, sections: [bpSec, gSec, aSec, mSec, ...qSec], footer: R.footer, cutNote: R.noFullList };
 }

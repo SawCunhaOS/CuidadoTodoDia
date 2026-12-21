@@ -5,6 +5,7 @@ import { field } from '@/shared/lib/form';
 import { useI18n } from '@/shared/i18n';
 import { MED_FORMS, MED_INSTRUCTIONS, MED_PURPOSES, cleanMeds, type Med } from '@/shared/lib/meds';
 import { uid } from '@/shared/lib/readings';
+import { withoutMed } from '@/shared/lib/stock';
 import { DateField, TimeField } from '@/shared/ui/DateField';
 import { medLabel } from './lib/schedule';
 import { Icon } from '@/shared/ui/Icon';
@@ -16,7 +17,7 @@ interface Props { med: Med | null; onSaved: (message: string) => void; onCancel:
 
 /** One medicine, typed from the prescription, in three groups: what, when and how. `med` null = a new one. */
 export function MedForm({ med, onSaved, onCancel }: Props) {
-  const { profile, patchProfile } = useStore();
+  const { profile, patchProfile, changeProfile } = useStore();
   const { t, f } = useI18n(), M = t.meds;
   const meds = profile.meds ?? [];
   const [error, setError] = useState<{ id: string; msg: string } | null>(null);
@@ -34,7 +35,7 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
     const next = {
       id: med?.id ?? uid(), name, strength: field(fd, 'medStrength'), dose: field(fd, 'medDose'), form: field(fd, 'medForm'),
       freq, times, days, start: field(fd, 'medStart'), end: field(fd, 'medEnd'),
-      instructions: fd.getAll('medInstr'), purpose: field(fd, 'medPurpose'), active: fd.get('medActive') === 'on',
+      instructions: fd.getAll('medInstr'), purpose: field(fd, 'medPurpose'), active: fd.get('medActive') === 'on', stock: med?.stock,
     };
     save(med ? meds.map((m) => (m.id === med.id ? next : m)) : [...meds, next]);
     onSaved(M.saved(name));
@@ -134,7 +135,7 @@ export function MedForm({ med, onSaved, onCancel }: Props) {
         <label className="check span-2"><input type="checkbox" name="medActive" defaultChecked={med ? med.active : true} /> {M.active}</label>
       </div>
       </fieldset>
-      {med && <button className="btn btn--text meds-form__del" type="button" onClick={() => { if (confirm(M.confirmDel(medLabel(med)))) { save(meds.filter((x) => x.id !== med.id)); onSaved(M.removed(med.name)); } }}>{M.del}</button>}
+      {med && <button className="btn btn--text meds-form__del" type="button" onClick={() => { if (confirm(M.confirmDel(medLabel(med)))) { changeProfile((p) => withoutMed(p, med.id)); onSaved(M.removed(med.name)); } }}>{M.del}</button>}
       <p className="field__error" aria-live="polite">{error?.msg}</p>
       <div className="form-actions">
         <button className="btn btn--primary" type="submit"><Icon name="check" />{med ? M.saveEdit : M.add}</button>

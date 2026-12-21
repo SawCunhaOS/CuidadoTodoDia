@@ -39,3 +39,59 @@ describe('recorrência e Google Agenda', () => {
     expect(u.searchParams.get('text')).toBe('Hora do remédio');
   });
 });
+
+describe('evento único e os diários de sempre', () => {
+  const now = new Date('2026-12-21T18:10:00Z');
+  it('os eventos diários saem idênticos aos da versão 1.3.0', () => {
+    expect(icsText([
+      { uid: 'p1-manha@cuidadotododia', time: '08:00', start: '2026-12-21', title: 'Medir a pressão (manhã)', description: 'Sente-se.\nRespire, espere' },
+      { uid: 'p1-m1-2000@cuidadotododia', time: '20:00', start: '2026-12-21', byDay: [1, 3], until: '2027-01-10', title: 'Hora do remédio', description: 'Tome como está na sua receita.' },
+    ], now).split('\r\n')).toEqual([
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Cuidado Todo Dia//PT-BR',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:p1-manha@cuidadotododia',
+      'DTSTAMP:20261221T181000Z',
+      'DTSTART:20261221T080000',
+      'DURATION:PT10M',
+      'RRULE:FREQ=DAILY',
+      'SUMMARY:Medir a pressão (manhã)',
+      'DESCRIPTION:Sente-se.\\nRespire\\, espere',
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Medir a pressão (manhã)',
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:p1-m1-2000@cuidadotododia',
+      'DTSTAMP:20261221T181000Z',
+      'DTSTART:20261221T200000',
+      'DURATION:PT10M',
+      'RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270110T235959',
+      'SUMMARY:Hora do remédio',
+      'DESCRIPTION:Tome como está na sua receita.',
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Hora do remédio',
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ]);
+  });
+  it('consulta: uma vez só, com aviso um dia antes', () => {
+    const e = { uid: 'p1-consulta-v1@cuidadotododia', time: '14:30', start: '2026-12-24', title: 'Consulta', description: '', once: true, alarm: '-P1D' } as const;
+    const ics = icsText([e], now);
+    expect(ics).not.toContain('RRULE');
+    expect(ics).toContain('DTSTART:20261224T143000\r\n');
+    expect(ics).toContain('TRIGGER:-P1D\r\n');
+    expect(new URL(googleLink(e)).searchParams.has('recur')).toBe(false);
+  });
+});

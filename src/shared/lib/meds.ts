@@ -1,5 +1,6 @@
 import { cleanSignature, type Signature } from './integrity';
 import { isObject, text, uid } from './readings';
+import { cleanStock, type Stock } from './stock';
 
 /**
  * A medicine as the person copied it from the prescription; the app never suggests a medicine, dose or change.
@@ -18,6 +19,7 @@ export interface Med {
   id: string; name: string; strength: string; form?: MedForm; dose: string;
   freq: MedFreq; times: string[]; days: number[]; start?: string; end?: string;
   instructions: MedInstruction[]; purpose?: MedPurpose; active: boolean;
+  /** counted only when the person asks for it (see stock.ts) */ stock?: Stock;
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d\d-\d\d$/;
@@ -30,7 +32,7 @@ export function cleanMeds(x: unknown): Med[] {
     const freq = pick(m.freq, ['daily', 'weekdays', 'sos'] as const) ?? 'daily';
     const days = [...new Set((Array.isArray(m.days) ? m.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
     const start = DATE.test(text(m.start)) ? text(m.start) : undefined, end = DATE.test(text(m.end)) ? text(m.end) : undefined;
-    const form = pick(m.form, MED_FORMS), purpose = pick(m.purpose, MED_PURPOSES);
+    const form = pick(m.form, MED_FORMS), purpose = pick(m.purpose, MED_PURPOSES), stock = cleanStock(m.stock);
     return {
       id: text(m.id) || uid(), name: text(m.name).trim().slice(0, 60), strength: text(m.strength).trim().slice(0, 30),
       dose: text(m.dose).trim().slice(0, 30), ...(form ? { form } : {}),
@@ -41,6 +43,7 @@ export function cleanMeds(x: unknown): Med[] {
       instructions: [...new Set((Array.isArray(m.instructions) ? m.instructions : []).map((i) => pick(i, MED_INSTRUCTIONS)).filter((i): i is MedInstruction => !!i))],
       ...(purpose ? { purpose } : {}),
       active: m.active !== false,
+      ...(stock ? { stock } : {}),
     };
   }).filter((m) => m.name).slice(0, 30);
 }
@@ -55,11 +58,11 @@ export function dosesOn(m: Med, date: string): string[] {
 
 /**
  * One dose as the person reported it. `time` is the scheduled 'HH:MM' (empty for an extra / when-needed dose);
- * `at` is when it was actually taken. Id: `<med>_<date>_<time>`, so a scheduled dose has at most one entry.
+ * `at` is when it was actually taken. `used` is what it took from the stock, outside the signed fields. Id: `<med>_<date>_<time>`, so a scheduled dose has at most one entry.
  */
 export const SKIP_REASONS = ['forgot', 'ranOut', 'sideEffect', 'doctor'] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
-export interface MedLog extends Partial<Signature> { id: string; medId: string; medName: string; date: string; time: string; status: 'taken' | 'skipped' | 'extra'; at: string; reason?: SkipReason }
+export interface MedLog extends Partial<Signature> { id: string; medId: string; medName: string; date: string; time: string; status: 'taken' | 'skipped' | 'extra'; at: string; reason?: SkipReason; used?: number }
 
 export const logId = (medId: string, date: string, time: string) => `${medId}_${date}_${time}`;
 
@@ -67,12 +70,13 @@ export function cleanMedLogs(x: unknown): MedLog[] {
   if (!Array.isArray(x)) return [];
   return x.filter(isObject).flatMap((l): MedLog[] => {
     const date = text(l.date), time = text(l.time), at = text(l.at), status = pick(l.status, ['taken', 'skipped', 'extra'] as const);
-    const medId = text(l.medId), reason = pick(l.reason, SKIP_REASONS);
+    const medId = text(l.medId), reason = pick(l.reason, SKIP_REASONS), used = Number(l.used);
     if (!medId || !status || !DATE.test(date) || (time && !HHMM.test(time)) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at)) return [];
     if (status !== 'extra' && !time) return [];
     return [{
       id: status === 'extra' ? text(l.id) || uid() : logId(medId, date, time), medId, medName: text(l.medName).slice(0, 60),
       date, time: status === 'extra' ? '' : time, status, at, ...(status === 'skipped' && reason ? { reason } : {}),
+      ...(status !== 'skipped' && used > 0 && used <= 100 ? { used } : {}),
       ...cleanSignature(l),
     }];
   }).sort((a, b) => a.at.localeCompare(b.at));

@@ -11,6 +11,7 @@ import { buildReport } from '@/features/report/lib/report';
 import { useI18n } from '@/shared/i18n';
 import { sha256 } from '@/shared/lib/integrity';
 import { DEFAULT_FILTERS } from '@/shared/lib/readings';
+import { openQuestions } from '@/shared/lib/visits';
 import { Fold } from '@/shared/ui/Fold';
 import { Icon } from '@/shared/ui/Icon';
 
@@ -35,6 +36,8 @@ export function ReportPage() {
   const abort = useRef<AbortController | null>(null);
   const busy = progress !== null;
   const [withMeds, setWithMeds] = useState(false);
+  const [withQuestions, setWithQuestions] = useState(true);
+  const hasQuestions = openQuestions(profile.questions).length > 0;
   const [pw, setPw] = useState('');
   const [shareable] = useState(canShareFiles);
 
@@ -47,10 +50,10 @@ export function ReportPage() {
       extra.push([R.integrityLabel, R.integrityValue(checks.size - bad, bad)]);
     }
     if (bundle) extra.push(['SHA-256', E.bundle(bundle)]);
-    const r = buildReport(profile, rows, periodo, i18n, now, extra);
+    const r = buildReport(profile, rows, periodo, i18n, now, { extra, questions: withQuestions });
     // the integrity line comes with its caveat: it is not a digital signature
     return checks?.size ? { ...r, footer: `${I.note} ${r.footer}` } : r;
-  }, [profile, rows, periodo, i18n, now, checks, bundle, R, I, E]);
+  }, [profile, rows, periodo, i18n, now, checks, bundle, withQuestions, R, I, E]);
   const anyData = report.sections.some((s) => !s.empty);
 
   async function pdf(): Promise<File | null> {
@@ -89,6 +92,7 @@ export function ReportPage() {
       )}
       <section className="report-tools no-print" aria-label={R.actions}>
         <PeriodSelect value={periodo} onChange={(p) => setFilters({ ...filters, periodo: p })} />
+        {hasQuestions && <label className="check small"><input type="checkbox" checked={withQuestions} onChange={(e) => setWithQuestions(e.target.checked)} />{R.withQuestions}</label>}
         <button className="btn btn--primary" type="button" onClick={() => void save()} disabled={busy} aria-busy={busy}><Icon name="download" />{busy ? E.pdfProgress(progress) : E.pdf}</button>
         {busy && <button className="btn" type="button" onClick={() => abort.current?.abort()}>{E.cancel}</button>}
         {shareable && <button className="btn" type="button" onClick={() => void share()} disabled={busy}><Icon name="share" />{R.sharePdf}</button>}
@@ -125,6 +129,7 @@ export function ReportPage() {
               <>
                 {sec.kpis.length > 0 && <dl className="report-kpis">{sec.kpis.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
                 {sec.notes.map((n) => <p key={n} className="help">{n}</p>)}
+                {sec.items && <ol className="report-items">{sec.items.map((x, i) => <li key={i}>{x}</li>)}</ol>}
                 {sec.tables.map((tb, i) => (
                   <div key={i} className="report-table">
                     {tb.title && <h3>{tb.title}</h3>}
