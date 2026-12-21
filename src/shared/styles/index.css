@@ -1,4 +1,14 @@
+/*
+ * One page, two versions, told apart here and nowhere else. The base is the app on a phone; the tablet adds columns to it.
+ * The desktop needs width AND a mouse: an iPad on its side is as wide as a laptop, and still belongs to the app.
+ */
 @import './fonts.css';
 @import './tokens.css';
 @import './base.css';
 @import './components.css';
+@import './shell.css';
+@import './sheet.css';
+@import './pages.css';
+@import './tablet.css' screen and (min-width: 48rem) and (min-height: 30rem);
+@import './desktop.css' screen and (min-width: 64rem) and (hover: hover) and (pointer: fine);
+@import './print.css' print;

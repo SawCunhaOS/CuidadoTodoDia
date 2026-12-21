@@ -42,6 +42,17 @@ describe('datas e horas digitadas', () => {
   });
 });
 
+describe('números digitados', () => {
+  const pt = makeFormat('pt-BR'), en = makeFormat('en-US'), es = makeFormat('es');
+  it('entende o milhar e a vírgula de cada idioma', () => {
+    expect([pt.parseNumber('1.000'), pt.parseNumber('9.999'), pt.parseNumber('1.000,5'), pt.parseNumber('0,5'), pt.parseNumber('0.5'), pt.parseNumber(' 72,4 ')]).toEqual([1000, 9999, 1000.5, 0.5, 0.5, 72.4]);
+    expect([es.parseNumber('1.000'), en.parseNumber('1,000'), en.parseNumber('0.5'), en.parseNumber('1,000.25')]).toEqual([1000, 1000, 0.5, 1000.25]);
+  });
+  it('recusa o que é ambíguo, vazio ou não é número', () => {
+    expect([pt.parseNumber('1,000'), en.parseNumber('1.000'), pt.parseNumber(''), pt.parseNumber('-3'), pt.parseNumber('1e3'), pt.parseNumber('1.00.0')].every(Number.isNaN)).toBe(true);
+  });
+});
+
 describe('dicionários', () => {
   it('cada idioma traduz todas as faixas e classificações', async () => {
     const langs = await Promise.all((Object.keys(LANGS) as Lang[]).map(loadLang));

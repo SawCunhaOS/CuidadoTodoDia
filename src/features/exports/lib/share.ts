@@ -17,14 +17,15 @@ export function shareSize(p: Profile, rs: Reading[], periodo: string, withMeds: 
 
 /**
  * The link and its bundle code (first 8 hex digits of the SHA-256 of what it carries), so the person and whoever
- * opens it can tell they are looking at the same package. Medicines go only when asked (LGPD).
+ * opens it can tell they are looking at the same package. Medicines go only when asked (LGPD); stock, prescriptions,
+ * appointments and questions never go.
  */
 export async function shareURL(p: Profile, rs: Reading[], periodo: string, withMeds: boolean, now = new Date(), password = '') {
   const min = periodStart(periodo, now) ?? '';
   const data = {
     n: p.name, b: p.birth, h: p.heightCm, dm: p.diabetesMode, ec: p.elderlyCare,
     r: bare(rs), g: bare((p.glucose ?? []).filter((g) => g.dt >= min)), a: bare((p.anthro ?? []).filter((a) => a.dt >= min)),
-    ...(withMeds && p.meds?.length ? { m: p.meds, l: (p.medLogs ?? []).filter((l) => l.date >= min.slice(0, 10)).map(({ hash: _h, prevHash: _p, signedAt: _s, ...l }) => l) } : {}),
+    ...(withMeds && p.meds?.length ? { m: p.meds.map(({ stock: _k, ...m }) => m), l: (p.medLogs ?? []).filter((l) => l.date >= min.slice(0, 10)).map(({ hash: _h, prevHash: _p, signedAt: _s, used: _u, ...l }) => l) } : {}),
   };
   const json = JSON.stringify(data);
   const q = password ? `e=${await seal(json, password)}` : `d=${compressToEncodedURIComponent(json)}`;

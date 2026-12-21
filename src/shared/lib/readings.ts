@@ -2,6 +2,9 @@ import { cleanSignature, type Category, type Signature } from './integrity';
 import { cleanMedLogs, cleanMeds, type Med, type MedLog } from './meds';
 import { cleanGlucose, type Glucose } from './glucose';
 import { cleanAnthro, type Anthro } from './anthro';
+import { cleanPrescriptions, type Prescription } from './prescriptions';
+import { returnDose } from './stock';
+import { cleanQuestions, cleanVisits, type Question, type Visit } from './visits';
 import { ARMS, FEELINGS, MEDS, POSITIONS, TURNO_KEYS, classifyPA, localISO, turnoOf, type Feeling, type Scheme } from './clinical';
 
 /** One cuff reading. */
@@ -22,7 +25,9 @@ export type ElderlyCare = 'healthy' | 'compromised' | 'veryCompromised';
 /** `mrpa`: an MRPA record in progress or done (day 0 and its length); see mrpa.ts. `meds`: medicines and dose times. */
 export interface Profile { id: string; name: string; birth: string; records: Reading[]; mrpa?: { start: string; days: 4 | 5 | 6 }; meds?: Med[];
   heightCm?: number; diabetesMode?: DiabetesMode; elderlyCare?: ElderlyCare;
-  glucose?: Glucose[]; anthro?: Anthro[]; medLogs?: MedLog[]; annulled?: Annulled[] }
+  glucose?: Glucose[]; anthro?: Anthro[]; medLogs?: MedLog[]; annulled?: Annulled[];
+  /** the person's own notes, not health entries: outside the integrity chain and never in a shared link */
+  prescriptions?: Prescription[]; visits?: Visit[]; questions?: Question[] }
 
 /** An entry taken out of every average and list but kept, signature and all, with when and why (spec §6.3). */
 export interface Annulled { category: Category; record: Reading | Glucose | Anthro | MedLog; at: string; reason: string }
@@ -109,6 +114,7 @@ export function cleanProfile(p: unknown, fallbackName = 'Perfil'): Profile | nul
     ? { start: text(m.start), days: Number(m.days) as 4 | 5 | 6 } : null;
   const meds = cleanMeds(p.meds), medLogs = cleanMedLogs(p.medLogs), h = Number(p.heightCm), annulled = cleanAnnulled(p.annulled);
   const mode: DiabetesMode | null = p.diabetesMode === 'monitoring' || p.diabetesMode === 'treatment' ? p.diabetesMode : null;
+  const prescriptions = cleanPrescriptions(p.prescriptions, meds.map((x) => x.id)), visits = cleanVisits(p.visits), questions = cleanQuestions(p.questions);
   const extra = {
     ...(Number.isInteger(h) && h >= 50 && h <= 250 ? { heightCm: h } : {}),
     ...(mode ? { diabetesMode: mode } : {}),
@@ -125,8 +131,21 @@ export function cleanProfile(p: unknown, fallbackName = 'Perfil'): Profile | nul
     ...list('anthro', p.anthro, cleanAnthro),
     ...(medLogs.length ? { medLogs } : {}),
     ...(annulled.length ? { annulled } : {}),
+    ...(prescriptions.length ? { prescriptions } : {}),
+    ...(visits.length ? { visits } : {}),
+    ...(questions.length ? { questions } : {}),
   };
 }
+
+/** A calendar date ('YYYY-MM-DD') moved by whole days. */
+export function shiftDate(date: string, days: number): string {
+  const d = new Date(date + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return localISO(d).slice(0, 10);
+}
+
+/** Whether a text is a real calendar date, 'YYYY-MM-DD'. */
+export const isDate = (x: string) => /^\d{4}-\d\d-\d\d$/.test(x) && !isNaN(+new Date(x + 'T12:00:00')) && shiftDate(x, 0) === x;
 
 /** First moment of the last `periodo` days (today included), or null for the whole history. */
 export function periodStart(periodo: string, now: Date): string | null {
@@ -185,11 +204,18 @@ export function bucketAverages(rs: Reading[], unit: BucketUnit): Bucket[] {
   return out;
 }
 
+/** The same grouping for a single value (glucose, weight), one decimal; `ps` is sorted by date. */
+export function bucketValues(ps: { dt: string; value: number }[], unit: BucketUnit): { dt: string; value: number }[] {
+  const groups = new Map<string, number[]>();
+  for (const p of ps) { const k = bucketKey(p.dt, unit), g = groups.get(k); if (g) g.push(p.value); else groups.set(k, [p.value]); }
+  return [...groups].map(([k, g]) => ({ dt: k + 'T12:00', value: Math.round((10 * g.reduce((a, b) => a + b, 0)) / g.length) / 10 }));
+}
+
 /**
  * How a chart groups its points so it stays readable and fast: every reading up to 180 days,
  * weekly averages up to two years, monthly averages beyond.
  */
-export function chartUnit(rs: Reading[]): 'reading' | 'week' | 'month' {
+export function chartUnit(rs: { dt: string }[]): 'reading' | 'week' | 'month' {
   if (rs.length < 2) return 'reading';
   const days = (+new Date(rs[rs.length - 1].dt) - +new Date(rs[0].dt)) / 864e5;
   return days > 730 ? 'month' : days > 180 ? 'week' : 'reading';
@@ -224,11 +250,12 @@ export const dash = (x: number | null | undefined) => (x == null ? '–' : x);
 /** The individual readings of a series, '128/84 · 124/82 · 126/80'; empty for a single reading. */
 export const seriesText = (r: Reading) => (r.series ?? []).map((m) => `${m.sys}/${m.dia}`).join(' · ');
 
-/** Moves an entry from its list to `annulled` (spec §6.3); unknown ids leave the profile as it was. */
+/** Moves an entry from its list to `annulled` (spec §6.3); a dose gives back what it took from the stock. Unknown ids change nothing. */
 export function annulIn(p: Profile, category: Category, id: string, reason: string, at: string): Profile {
   const key = ({ bp: 'records', glucose: 'glucose', anthro: 'anthro', medLog: 'medLogs' } as const)[category];
   const list = (p[key] ?? []) as Annulled['record'][];
   const record = list.find((r) => r.id === id);
   if (!record) return p;
-  return { ...p, [key]: list.filter((r) => r.id !== id), annulled: [...(p.annulled ?? []), { category, record, at, reason: reason.trim().slice(0, 200) }] };
+  const base = category === 'medLog' ? returnDose(p, record as MedLog) : p;
+  return { ...base, [key]: list.filter((r) => r.id !== id), annulled: [...(p.annulled ?? []), { category, record, at, reason: reason.trim().slice(0, 200) }] };
 }

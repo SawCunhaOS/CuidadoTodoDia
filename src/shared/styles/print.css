@@ -1,0 +1,23 @@
+/* Paper: the page only, no bars, sheets or controls. Loaded last. The entries stay a table, with up to 200 rows. */
+.side, .skip, .toasts, dialog, .filters, .segments, .history__tools, .fold__btn, .notice:not(.notice--ro), .no-print, .entries__more, .entries td[data-kind="act"], .entries td[data-kind="open"], .register, .actions, .links, .ask, .meds__stock .btn, .care__add, .shift__toggle, .shift__btn, .todo { display: none !important; }
+.print-only { display: block; }
+body { font-size: 11pt; background: none; }
+main { display: block; padding: 0; }
+.history, .answer { display: block; }
+.history > *, .answer > * { margin-bottom: var(--space-md); }
+.fold { border: 0; }
+.fold > .fold__body, .fold[data-open="false"] > .fold__body { display: block; height: auto; visibility: visible; }
+.fold__body > *, .split > *, .extras > * { margin-bottom: var(--space-md); }
+.split, .extras { display: block; }
+.chart__box { height: auto; }
+.chart canvas { width: 100% !important; height: auto !important; }
+.organiser { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shift { print-color-adjust: exact; }
+.shift[data-open="false"] .shift__range, .shift[data-open="false"] .shift__body { display: revert; }
+.shift[data-current] .shift__dose[data-missed] { display: flex; }
+.swatch, .badge { print-color-adjust: exact; }
+tr, .section-head, .chart { break-inside: avoid; }
+.entries__day th, .report-sec > h2, .report-table h3 { break-after: avoid; }
+.report-page { display: block; }
+.report-sheet { max-width: none; padding: 0; box-shadow: none; }
+.report-sec { break-inside: auto; }

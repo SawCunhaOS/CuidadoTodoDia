@@ -7,10 +7,9 @@ import { uid } from '@/shared/lib/readings';
 import { useI18n } from '@/shared/i18n';
 import { ForWhom } from '@/features/profiles/ForWhom';
 import { WhenField } from '@/shared/ui/DateField';
+import { Icon } from '@/shared/ui/Icon';
 
 interface Props { onDone: (message: string) => void; onCancel: () => void }
-
-const num = (s: string) => (s.trim() ? Number(s.trim().replace(',', '.')) : NaN);
 
 /** Weight, height (filled from the last entry, editable: older adults lose height) and an optional waist. */
 export function AnthroForm({ onDone, onCancel }: Props) {
@@ -23,11 +22,12 @@ export function AnthroForm({ onDone, onCancel }: Props) {
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget), date = field(fd, 'date'), time = field(fd, 'time');
-    const w = num(field(fd, 'weight')), h = num(field(fd, 'height')), waistText = field(fd, 'waist'), waist = num(waistText);
+    const w = f.parseNumber(field(fd, 'weight')), h = f.parseNumber(field(fd, 'height')), waistText = field(fd, 'waist'), waist = f.parseNumber(waistText);
     const err = !(w >= 2 && w <= 400) ? { id: 'aWeight', msg: A.errWeight }
       : !(Number.isInteger(h) && h >= 50 && h <= 250) ? { id: 'aHeight', msg: A.errHeight }
       : waistText.trim() && !(waist >= 30 && waist <= 250) ? { id: 'aWaist', msg: A.errWaist }
-      : !date || !time ? { id: !date ? 'aDate' : 'aTime', msg: t.form.errDt } : null;
+      : !date || !time ? { id: !date ? 'aDate' : 'aTime', msg: t.form.errDt }
+      : `${date}T${time}` > localISO(new Date()) ? { id: 'aDate', msg: t.form.errFuture } : null;
     const a = err ? null : cleanAnthro({ id: uid(), dt: `${date}T${time}`, weightKg: w, heightCm: h, waistCm: waist, note: field(fd, 'note').trim() });
     if (!a) { setError(err); requestAnimationFrame(() => document.getElementById(err?.id ?? 'aWeight')?.focus()); return; }
     setError(null);
@@ -61,8 +61,7 @@ export function AnthroForm({ onDone, onCancel }: Props) {
         </div>
         {lastHeight && <p className="help span-3" id="aHeightHint">{A.heightHint}</p>}
         <div className="span-3">
-          <WhenField prefix="a" defaultValue={now} invalid={error?.id === 'aDate' || error?.id === 'aTime' ? error.id : undefined} />
-          {(error?.id === 'aDate' || error?.id === 'aTime') && err(error.id)}
+          <WhenField prefix="a" defaultValue={now} errors={error ? { [error.id]: error.msg } : {}} />
         </div>
         <div className="field span-3">
           <label htmlFor="aNote">{t.form.notes}</label>
@@ -71,8 +70,8 @@ export function AnthroForm({ onDone, onCancel }: Props) {
       </div>
       <p className="help">{A.note}</p>
       <div className="form-actions">
-        <button className="btn btn--primary" type="submit">{A.save}</button>
-        <button className="btn btn--text" type="button" onClick={onCancel}>{A.cancel}</button>
+        <button className="btn btn--primary" type="submit"><Icon name="check" />{A.save}</button>
+        <button className="btn" type="button" onClick={onCancel}>{A.cancel}</button>
       </div>
     </form>
   );

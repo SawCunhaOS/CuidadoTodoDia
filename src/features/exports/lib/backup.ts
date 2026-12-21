@@ -3,7 +3,7 @@ import { cleanProfile, isObject, type Profile } from '@/shared/lib/readings';
 
 /* Backup: the whole active profile, birth date included */
 export function backupBlob(p: Profile): Blob {
-  return new Blob([JSON.stringify({ app: 'Cuidado Todo Dia', version: 1, exportedAt: new Date().toISOString(), profile: { id: p.id, name: p.name, birth: p.birth, records: p.records, mrpa: p.mrpa, meds: p.meds, heightCm: p.heightCm, diabetesMode: p.diabetesMode, elderlyCare: p.elderlyCare, glucose: p.glucose, anthro: p.anthro, medLogs: p.medLogs, annulled: p.annulled } }, null, 2)], { type: 'application/json' });
+  return new Blob([JSON.stringify({ app: 'Cuidado Todo Dia', version: 1, exportedAt: new Date().toISOString(), profile: { id: p.id, name: p.name, birth: p.birth, records: p.records, mrpa: p.mrpa, meds: p.meds, heightCm: p.heightCm, diabetesMode: p.diabetesMode, elderlyCare: p.elderlyCare, glucose: p.glucose, anthro: p.anthro, medLogs: p.medLogs, annulled: p.annulled, prescriptions: p.prescriptions, visits: p.visits, questions: p.questions } }, null, 2)], { type: 'application/json' });
 }
 
 /** Throws when the file is not a Cuidado Todo Dia backup. The profile keeps its id: the integrity chain is tied to it. */

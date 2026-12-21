@@ -24,6 +24,8 @@ const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   chevron: 'M9.5 6l6 6-6 6',
+  down: 'M6 9.5l6 6 6-6',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

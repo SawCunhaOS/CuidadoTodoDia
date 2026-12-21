@@ -29,7 +29,7 @@ export function MrpaCard() {
   }
 
   return (
-    <article className="refcard mrpa" aria-labelledby="mrpaTitle">
+    <article className="refcard" aria-labelledby="mrpaTitle">
       <h3 id="mrpaTitle">{R.title}</h3>
       {!plan && !choosing && (
         <>
@@ -38,8 +38,8 @@ export function MrpaCard() {
         </>
       )}
       {!plan && choosing && (
-        <form onSubmit={(e) => { e.preventDefault(); patchProfile(profile.id, { mrpa: { start: localISO(now).slice(0, 10), days } }); setChoosing(false); }}>
-          <fieldset className="choices">
+        <form data-hold onSubmit={(e) => { e.preventDefault(); patchProfile(profile.id, { mrpa: { start: localISO(now).slice(0, 10), days } }); setChoosing(false); }}>
+          <fieldset>
             <legend className="small">{R.days}</legend>
             <div className="keys">
               {([4, 5, 6] as const).map((n) => (
@@ -64,8 +64,8 @@ export function MrpaCard() {
             const d = rep.days[rep.today - 1], ok = (ms: { excluded: boolean }[]) => ms.filter((m) => !m.excluded).length;
             return (
               <dl className="refcard__grid">
-                <div><dt>{R.period.manha}</dt><dd className="mono">{R.count(ok(d.manha), MRPA.perSession)}</dd></div>
-                <div><dt>{R.period.noite}</dt><dd className="mono">{R.count(ok(d.noite), MRPA.perSession)}</dd></div>
+                <div><dt>{R.period.manha}</dt><dd className="num">{R.count(ok(d.manha), MRPA.perSession)}</dd></div>
+                <div><dt>{R.period.noite}</dt><dd className="num">{R.count(ok(d.noite), MRPA.perSession)}</dd></div>
               </dl>
             );
           })()}

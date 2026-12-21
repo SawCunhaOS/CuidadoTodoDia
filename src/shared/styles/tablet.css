@@ -1,0 +1,72 @@
+/* Tablet, in either position: the same app with room for columns. Bars and sheets stay where thumbs expect them. */
+:root { --gutter: 28px; }
+h1 { font-size: 1.875rem; }
+main { gap: 22px; }
+.form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.today { gap: 22px; }
+.todo { gap: 22px; }
+.todo__card { padding: 20px 22px; }
+.todo__card li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.todo__card .dose-actions .btn { flex: none; }
+
+/* the notices in two columns, with room for the end of each */
+.todo__notices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
+.todo__notices li:nth-child(2) { border-top: 0; }
+.todo__notices li:only-child { grid-column: 1 / -1; }
+.notice-line__extra { display: inline; font-size: inherit; color: inherit; }
+.notice-line__dot { display: inline; }
+
+/* the three shifts side by side, all open */
+.organiser { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.shift, .shift[data-open="false"] { padding: 14px var(--space-md) var(--space-xs); }
+.shift__head, .shift[data-open="false"] .shift__head { display: flex; flex-wrap: wrap; justify-content: space-between; padding-bottom: var(--space-xs); }
+.shift__toggle { display: none; }
+.shift[data-current] .shift__dose[data-missed] { display: flex; }
+.shift[data-open="false"] .shift__range { display: inline; }
+.shift[data-open="false"] .shift__body { display: block; }
+
+.extras, .refcard__grid, .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.refcard + .refcard { padding: 0 0 0 var(--space-lg); border-top: 0; border-left: 1px solid var(--color-rule); }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chart__box { height: 240px; }
+.report-sheet { padding: var(--space-xl); }
+/* period and buttons on one line, so the document starts on the first screen */
+.report-tools { display: flex; flex-wrap: wrap; align-items: end; }
+.report-tools > .field { flex: 0 1 14rem; }
+.report-tools > .fold { flex: 1 1 100%; }
+.exports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+dialog[data-variant="sheet"] { max-width: 40rem; max-height: calc(100dvh - 48px); margin-inline: auto; }
+dialog.sheet--full { height: fit-content; }
+.sheet__body, .sheet__body .form-actions { padding-inline: var(--gutter); }
+.kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.profile-row { grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) auto; }
+.profile-more { grid-column: 1 / -1; }
+.welcome { min-height: 0; }
+dialog:has(.welcome) { width: min(32rem, calc(100% - 32px)); height: fit-content; max-height: calc(100dvh - 32px); margin: auto; border-radius: var(--radius-card); }
+
+/* on its side: the day takes two thirds, what is left and the weight the other one */
+@media (min-width: 64rem) {
+  .today { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: 2.25rem auto 1fr auto auto; gap: var(--space-xs) 28px; }
+  .today__head { grid-area: 1 / 1; }
+  .today__day { grid-area: 2 / 1; }
+  .today > .fold { grid-area: 3 / 1; align-self: start; margin-top: var(--space-xs); }
+  .todo { grid-area: 1 / 2 / 4; gap: 18px; padding-top: var(--space-2xs); }
+  .today__aside { grid-area: 4 / 2; padding-top: var(--space-xs); }
+  .today > .site-note { grid-area: 5 / 2; padding-top: var(--space-xs); }
+  .todo__card { padding: var(--space-md); }
+  .todo__card li { display: grid; justify-content: stretch; }
+  .todo__card .dose-actions .btn { flex: 1; }
+  .todo__notices { grid-template-columns: minmax(0, 1fr); }
+  .todo__notices li:nth-child(2) { border-top: 1px solid var(--color-rule); }
+  .weight dl { display: grid; justify-content: stretch; }
+  .weight dl > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .meds-page, .visits-page { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md) 28px; align-items: start; }
+  .visits-page > .segments, .visits-page > h1 { grid-column: 1 / -1; }
+  .visits-page > .care + .care { margin-top: 0; }
+  /* History: the entries beside the chart */
+  .history { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md) 28px; align-items: start; }
+  .history > .page-head, .history > .segments, .history > .integrity { grid-column: 1 / -1; }
+  .history__main { grid-column: 1; }
+  .history > .entries { grid-column: 2; }
+}

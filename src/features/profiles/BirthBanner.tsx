@@ -22,7 +22,7 @@ export function BirthBanner() {
       <p>{t.birth.banner}</p>
       <div className="field">
         <label htmlFor="birthQuick">{t.birth.label}</label>
-        <DateField id="birthQuick" name="birth" autoComplete="bday" required invalid={invalid} />
+        <DateField id="birthQuick" name="birth" autoComplete="bday" required error={invalid ? t.fields.badBirth : undefined} />
       </div>
       <button className="btn" type="submit">{t.birth.save}</button>
     </form>

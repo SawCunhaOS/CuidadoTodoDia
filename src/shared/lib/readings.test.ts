@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { SCHEMES } from './clinical';
-import { DEFAULT_FILTERS, cleanRecord, filterReadings, uid } from './readings';
+import { bucketValues, DEFAULT_FILTERS, cleanRecord, filterReadings, uid } from './readings';
 
 const ref = new Date('2026-12-12T10:00:00');
 const r = (dt: string, sys: number, extra = {}) => cleanRecord({ dt, sys, dia: 80, ...extra });
+
+describe('gráfico de um valor só', () => {
+  it('média por semana (segunda) e por mês', () => {
+    const ps = [{ dt: '2026-12-14T07:00', value: 100 }, { dt: '2026-12-20T07:00', value: 111 }, { dt: '2026-12-21T07:00', value: 90 }];
+    expect(bucketValues(ps, 'week')).toEqual([{ dt: '2026-12-14T12:00', value: 105.5 }, { dt: '2026-12-21T12:00', value: 90 }]);
+    expect(bucketValues(ps, 'month')).toEqual([{ dt: '2026-12-01T12:00', value: 100.3 }]);
+  });
+});
 
 describe('filtros combináveis', () => {
   const recs = [r('2026-12-12T08:00', 150), r('2026-12-01T20:00', 118, { feelings: ['anxious'], note: 'Trabalho' }), r('2026-10-01T09:00', 130)];

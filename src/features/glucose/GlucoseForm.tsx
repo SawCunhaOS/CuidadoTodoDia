@@ -33,6 +33,7 @@ export function GlucoseForm({ onDone, onCancel }: Props) {
     if (!field(fd, 'moment')) er.gMoment = G.errMoment;
     if (!date) er.gDate = t.form.errDt;
     else if (!time) er.gTime = t.form.errDt;
+    else if (`${date}T${time}` > localISO(new Date())) er.gDate = t.form.errFuture;
     const g = Object.keys(er).length ? null : cleanGlucose({
       id: uid(), dt: `${date}T${time}`, value: Number(value), moment: field(fd, 'moment'), tags: fd.getAll('gtag'), note: field(fd, 'note').trim(),
     });
@@ -78,11 +79,10 @@ export function GlucoseForm({ onDone, onCancel }: Props) {
           </div>
           {err('gMoment')}
         </fieldset>
-        <WhenField prefix="g" defaultValue={now} invalid={errs.gDate ? 'gDate' : errs.gTime ? 'gTime' : undefined} />
-        {err('gDate')}{err('gTime')}
+        <WhenField prefix="g" defaultValue={now} errors={errs} />
 
         <button className="btn btn--text entry__more" type="button" aria-expanded={more} aria-controls="gMore" onClick={() => setMore(!more)}>
-          <Icon name="chevron" size={18} />{t.form.more(0)}
+          {t.form.more(0)}<Icon name="down" />
         </button>
         <div className="entry__extras" id="gMore" hidden={!more}>
           <fieldset>
@@ -103,12 +103,12 @@ export function GlucoseForm({ onDone, onCancel }: Props) {
         </div>
 
         <details className="entry__note">
-          <summary>{G.noteShort}</summary>
+          <summary>{G.noteShort}<Icon name="down" /></summary>
           <p className="help">{profile.diabetesMode === 'treatment' ? G.source : `${G.monitoringNote} ${G.capillaryNote}`}</p>
         </details>
         <div className="form-actions">
-          <button className="btn btn--primary" type="submit">{G.save}</button>
-          <button className="btn btn--text" type="button" onClick={onCancel}>{G.cancel}</button>
+          <button className="btn btn--primary" type="submit"><Icon name="check" />{G.save}</button>
+          <button className="btn" type="button" onClick={onCancel}>{G.cancel}</button>
         </div>
       </form>
     </div>
