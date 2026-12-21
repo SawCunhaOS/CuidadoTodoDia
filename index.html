@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cuidado Todo Dia: pressão, glicemia, peso e remédios</title>
 <meta name="description" content="Registre pressão arterial, glicemia, peso e doses de remédio, com referências por idade e relatório para o médico em PDF. Sem cadastro: os dados ficam no seu aparelho.">
-<meta name="theme-color" content="#006b40">
+<meta name="theme-color" content="#faf7ef">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -55,6 +55,8 @@
     var m = null; try { m = localStorage.getItem('cuidado:mode'); } catch (e) {}
     if (!m && window.matchMedia('(prefers-color-scheme: dark)').matches) m = 'dark';
     if (m) document.documentElement.dataset.mode = m;
+    // the system bar follows the top of the app (also in store.tsx)
+    if (m === 'dark') document.querySelector('meta[name="theme-color"]').content = '#080f0c';
   })();
 </script>
 </head>

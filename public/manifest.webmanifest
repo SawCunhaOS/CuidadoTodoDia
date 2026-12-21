@@ -7,9 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#faf7ef",
-  "theme_color": "#006b40",
+  "theme_color": "#faf7ef",
   "categories": [
     "health",
     "medical",
@@ -43,8 +42,18 @@
   ],
   "shortcuts": [
     {
-      "name": "Hoje",
-      "url": "./#/",
+      "name": "Registrar pressão",
+      "url": "./#/?registrar=pressao",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Registrar glicemia",
+      "url": "./#/?registrar=glicemia",
       "icons": [
         {
           "src": "icon-192.png",
@@ -55,16 +64,6 @@
     {
       "name": "Remédios",
       "url": "./#/medicamentos",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Histórico",
-      "url": "./#/historico",
       "icons": [
         {
           "src": "icon-192.png",

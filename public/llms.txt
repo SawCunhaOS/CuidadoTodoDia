@@ -8,9 +8,9 @@
 
 ## Telas
 
-- Hoje: próximo remédio e o tempo que falta; registrar pressão, glicemia, peso ou dose; cartões por turno (manhã 05h–11h59, tarde 12h–17h59, noite 18h–04h59) para pressão e glicemia; cartões de peso, IMC e cintura/altura; doses de hoje.
+- Hoje: doses sem registro e próximo remédio; depois o dia por turno (manhã 05h–11h59, tarde 12h–17h59, noite 18h–04h59), cada um com pressão, glicemia e doses; peso, IMC e cintura/altura. Registrar fica à mão em todas as telas.
 - Remédios: cadastro copiado da receita (nome, concentração, forma, quanto tomar, horários, dias, período, instruções), sem banco de remédios nem sugestão de dose. Lembretes com avisos e arquivo de agenda (.ics).
-- Histórico: uma aba por tipo de registro (pressão, glicemia, peso, medicamentos), com filtros, gráficos e tabelas.
+- Histórico: um tipo de registro por vez (pressão, glicemia, peso, remédios), com média, gráfico, filtros e as medidas por dia.
 - Relatório: resumo sem gráficos para a consulta; a página, a impressão e o PDF saem iguais; link somente leitura com código do pacote.
 - Exportar: CSV, PDF, WhatsApp, link de leitura, backup JSON e Google Drive da própria pessoa.
 

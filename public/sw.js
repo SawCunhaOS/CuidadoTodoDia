@@ -1,6 +1,6 @@
 // Cuidado Todo Dia service worker: works offline after the first visit.
 // Pages: network first (a new deploy shows up at once). Hashed assets: cache first.
-const CACHE = 'ctd-v3'; // bump when a public/ file keeps its name but changes (icons)
+const CACHE = 'ctd-v4'; // bump when a public/ file keeps its name but changes (icons, manifest)
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -11,7 +11,11 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })
+    e.respondWith(fetch(req).then((res) => {
+      // an error page must not replace the good copy used offline
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    })
       .catch(() => caches.match(req).then((r) => r || caches.match('./'))));
     return;
   }
