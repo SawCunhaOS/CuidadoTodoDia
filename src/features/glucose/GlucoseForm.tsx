@@ -82,7 +82,7 @@ export function GlucoseForm({ onDone, onCancel }: Props) {
         {err('gDate')}{err('gTime')}
 
         <button className="btn btn--text entry__more" type="button" aria-expanded={more} aria-controls="gMore" onClick={() => setMore(!more)}>
-          <Icon name="chevron" size={18} />{t.form.more(0)}
+          {t.form.more(0)}<Icon name="down" />
         </button>
         <div className="entry__extras" id="gMore" hidden={!more}>
           <fieldset>
@@ -107,8 +107,8 @@ export function GlucoseForm({ onDone, onCancel }: Props) {
           <p className="help">{profile.diabetesMode === 'treatment' ? G.source : `${G.monitoringNote} ${G.capillaryNote}`}</p>
         </details>
         <div className="form-actions">
-          <button className="btn btn--primary" type="submit">{G.save}</button>
-          <button className="btn btn--text" type="button" onClick={onCancel}>{G.cancel}</button>
+          <button className="btn btn--primary" type="submit"><Icon name="check" />{G.save}</button>
+          <button className="btn" type="button" onClick={onCancel}>{G.cancel}</button>
         </div>
       </form>
     </div>

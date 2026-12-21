@@ -55,7 +55,7 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
       {i === 0 && <p className="welcome__slogan">{t.slogan}</p>}
       <p>{W.steps[i].body}</p>
       {last && (
-        <form id="welcomeForm" className="stack welcome__form" onSubmit={finish} noValidate>
+        <form id="welcomeForm" className="stack" onSubmit={finish} noValidate>
           <div className="field">
             <label htmlFor="welcomeName">{P.name}</label>
             <input type="text" id="welcomeName" name="name" autoComplete="name" maxLength={40} required placeholder={P.placeholder}

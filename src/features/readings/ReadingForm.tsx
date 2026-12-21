@@ -135,6 +135,7 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
         <h2 id="formTitle" tabIndex={-1}>{M.startBp}</h2>
         <ForWhom />
         {count > 1 && <p className="entry__step">{M.step(Math.min(i + 1, count), count)}</p>}
+        {i === 0 && <button className="btn btn--text entry__guide" type="button" onClick={onGuide}>{M.howTo}</button>}
       </div>
 
       {pause ? <Pause done={done} onDone={() => { setPause(false); focusSoon('fSys'); }} /> : (
@@ -149,7 +150,7 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
             if (errs[id]) setErrs((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== id)));
           }}>
           {i === 0 && (
-            <fieldset className="entry__count-pick">
+            <fieldset data-autosave>
               <legend>{M.countLabel}</legend>
               <div className="keys">
                 {([3, 1] as const).map((n) => (
@@ -198,7 +199,7 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
               {err('fDate')}{err('fTime')}
 
               <button className="btn btn--text entry__more" type="button" aria-expanded={open} aria-controls="formMore" onClick={() => setMore(!open)}>
-                <Icon name="chevron" size={18} />{t.form.more(extras)}
+                {t.form.more(extras)}<Icon name="down" />
               </button>
               <div className="entry__extras" id="formMore" hidden={!open}>
                 <fieldset><legend>{t.form.medication}</legend>{keys('med', MEDS, t.med, 'na')}</fieldset>
@@ -222,9 +223,8 @@ export function ReadingForm({ count, onCount, onGuide, onSave, onCancel }: Props
           )}
 
           <div className="form-actions">
-            <button className="btn btn--primary" type="submit">{isLast ? t.form.save : M.nextReading}</button>
-            <button className="btn btn--text" type="button" onClick={onCancel}>{M.cancel}</button>
-            {i === 0 && <button className="btn btn--text entry__guide" type="button" onClick={onGuide}>{M.howTo}</button>}
+            <button className="btn btn--primary" type="submit">{isLast && <Icon name="check" />}{isLast ? t.form.save : M.nextReading}</button>
+            <button className="btn" type="button" onClick={onCancel}>{M.cancel}</button>
           </div>
         </form>
       )}

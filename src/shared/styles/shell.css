@@ -1,0 +1,55 @@
+/* The shell: in the app, one line at the top and a bar in thumb reach; desktop.css turns the same parts into a sidebar. */
+.side { display: contents; }
+.brand, .side__register, .side__foot { display: none; }
+.skip { position: fixed; top: var(--space-xs); left: var(--space-xs); z-index: calc(var(--z-toast) + 1); }
+.skip:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+.appbar { position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: calc(var(--appbar-h) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left)); background: var(--color-paper); }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; font: 600 1.125rem/1.2 var(--font-body); text-align: left; }
+button.who { cursor: pointer; }
+.who__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who__name small { display: none; }
+.appbar__settings { display: flex; align-items: center; gap: var(--space-xs); flex: none; min-height: 44px; padding: 0 var(--space-2xs); border: 0; background: transparent; font: 500 var(--text-sm)/1 var(--font-body); cursor: pointer; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-md); padding: var(--space-2xs) max(var(--gutter), env(safe-area-inset-right)) calc(var(--tabbar-h) + var(--space-xl) + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left)); }
+.site-note { display: grid; gap: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* sections. The nav comes before the page in the document and sits below it on screen; the skip button covers the difference */
+.nav { position: fixed; inset: auto 0 0; z-index: var(--z-bar); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 max(env(safe-area-inset-right), (100% - 40rem) / 2) env(safe-area-inset-bottom) max(env(safe-area-inset-left), (100% - 40rem) / 2); background: var(--color-surface); border-top: 1px solid var(--color-rule); }
+.nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); min-width: 0; padding: 0; border: 0; background: transparent; color: var(--color-muted); font: 500 var(--text-xs)/1.2 var(--font-body); text-align: center; text-decoration: none; cursor: pointer; }
+.nav > a[data-within] { display: none; }
+.nav > a[aria-current="page"], .nav > a[data-holds] { color: var(--color-accent); font-weight: 600; }
+.nav > a.pending { color: var(--color-ink); }
+.nav > :focus-visible { outline-offset: -3px; }
+.nav__register { color: var(--color-accent) !important; font-weight: 600 !important; }
+.nav__plus { display: grid; place-items: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 18px; background: var(--color-accent); color: var(--color-accent-ink); box-shadow: var(--shadow-float); }
+
+/* what was just saved, above the bar, until dismissed */
+.toasts { position: fixed; inset: auto max(var(--space-sm), env(safe-area-inset-right)) calc(var(--tabbar-h) + 34px + env(safe-area-inset-bottom)) max(var(--space-sm), env(safe-area-inset-left)); z-index: var(--z-toast); display: grid; gap: var(--space-xs); max-width: 40rem; margin-inline: auto; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs); padding-left: var(--space-md); border-radius: var(--radius-card); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); font-weight: 500; box-shadow: var(--shadow-float); pointer-events: auto; animation: rise var(--dur-short) var(--ease-out); }
+.toast > p { flex: 1; min-width: 0; }
+.toast .btn { background: transparent; color: inherit; }
+.toast .btn:focus-visible { outline-color: currentColor; }
+.toast--alert { padding: var(--space-sm) var(--space-md); background: var(--sev-3-bg); color: var(--sev-3-ink); }
+
+/* a shared link: no sections, no register; name, mode and language only */
+.shell[data-readonly] main { padding-bottom: var(--space-xl); }
+.shell[data-readonly] .side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-right: var(--space-xs); }
+.shell[data-readonly] .appbar { position: static; }
+.shell[data-readonly] .side__foot { display: flex; }
+.shell[data-readonly] .side__foot .row { width: auto; gap: var(--space-xs); padding-inline: var(--space-xs); }
+
+/* a password link, before anything is read */
+.gate { max-width: 40rem; margin-inline: auto; padding-top: var(--space-xl); }
+
+/* narrow phones: the five labels keep a gap between them */
+@media screen and (max-width: 22.5rem) { .nav > *, .segments a { font-size: 0.8125rem; } .segments a { padding: 0; } }
+/* a phone on its side is short: lower bars, and the top one scrolls away */
+@media screen and (max-height: 30rem) {
+  :root { --tabbar-h: 48px; --appbar-h: 48px; }
+  .appbar { position: static; }
+  .nav > * { flex-direction: row; gap: var(--space-2xs); }
+  .nav__plus { width: 40px; height: 40px; margin-top: 0; border-radius: 12px; box-shadow: none; }
+  .toasts { bottom: calc(var(--tabbar-h) + var(--space-xs) + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .toast { animation-name: fade; } }

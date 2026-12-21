@@ -45,13 +45,13 @@ export function MeasureFlow({ onSave, onCancel }: Props) {
         {!profile.records.length && <li><strong>{M.bothArms}</strong></li>}
       </ul>
       <p className="help">{M.source}</p>
-      <label className="check">
+      <label className="check" data-autosave>
         <input type="checkbox" checked={prefs.skipGuide} onChange={(e) => update({ skipGuide: e.target.checked })} />
         {M.skipGuide}
       </label>
       <div className="form-actions">
         <button className="btn btn--primary" type="button" onClick={() => go(() => setGuide(false))}>{M.next}</button>
-        <button className="btn btn--text" type="button" onClick={onCancel}>{M.cancel}</button>
+        <button className="btn" type="button" onClick={onCancel}>{M.cancel}</button>
       </div>
     </div>
   );

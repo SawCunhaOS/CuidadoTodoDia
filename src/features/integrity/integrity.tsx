@@ -28,7 +28,7 @@ export function IntegrityBadge({ checks, category, id, hash }: { checks: Checks;
   const { t } = useI18n();
   const c = checks?.get(`${category}:${id}`);
   if (!c || !hash) return null;
-  return <Badge sev={c === 'valid' ? 0 : 3}>{c === 'valid' ? t.integrity.valid(hash.slice(0, 6)) : t.integrity.mismatch}</Badge>;
+  return <Badge sev={c === 'valid' ? 0 : 3}>{c === 'valid' ? <>{t.integrity.valid} <span className="mono">#{hash.slice(0, 6)}</span></> : t.integrity.mismatch}</Badge>;
 }
 
 /** Asks why (spec §6.3) and annuls; cancelling the prompt does nothing. */
@@ -49,7 +49,7 @@ export function IntegritySection({ checks }: { checks: Checks }) {
   const bad = [...checks.values()].filter((v) => v === 'mismatch').length;
   const annulled = profile.annulled ?? [];
   return (
-    <section aria-labelledby="intTitle">
+    <section className="integrity" aria-labelledby="intTitle">
       <h2 id="intTitle" className="integrity__title">{I.summary(checks.size - bad, bad)}</h2>
       <p className="help">{I.note}</p>
       {annulled.length > 0 && (

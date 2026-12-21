@@ -10,6 +10,7 @@ export interface Format {
   /** month and year, for monthly averages */
   monthYear: (iso: string) => string;
   time: (hhmm: string) => string;
+  /** weekday, day and month; in Portuguese the weekday goes without '-feira', as it is said */
   longDay: (d: Date) => string;
   /** short weekday name, 0 = Sunday */
   weekday: (d: number) => string;
@@ -67,7 +68,7 @@ export function makeFormat(locale: string): Format {
     dayMonth: (iso) => `${dayMonth.format(asDate(iso))} ${time.format(asDate(iso))}`,
     monthYear: (iso) => monthYear.format(asDate(iso)),
     time: (hhmm) => time.format(new Date(`2000-01-01T${hhmm}`)),
-    longDay: (d) => longDay.format(d),
+    longDay: (d) => longDay.format(d).replace('-feira', ''),
     weekday: (d) => weekday.format(new Date(2026, 10, 1 + d)), // 1 Nov 2026 is a Sunday
     number: (n) => number.format(n),
     parseDate, parseTime, h12: !!h12,

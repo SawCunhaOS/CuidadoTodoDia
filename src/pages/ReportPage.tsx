@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReportTabs } from '@/app/ReportTabs';
 import { useStore } from '@/app/store';
 import { download, pdfName } from '@/features/exports/lib/files';
 import { reportPdf } from '@/features/exports/lib/pdf';
@@ -10,6 +11,7 @@ import { buildReport } from '@/features/report/lib/report';
 import { useI18n } from '@/shared/i18n';
 import { sha256 } from '@/shared/lib/integrity';
 import { DEFAULT_FILTERS } from '@/shared/lib/readings';
+import { Fold } from '@/shared/ui/Fold';
 import { Icon } from '@/shared/ui/Icon';
 
 const LINK_LIMIT = 1500;
@@ -30,6 +32,7 @@ export function ReportPage() {
   const [bundle, setBundle] = useState('');
   const [msg, setMsg] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
+  const abort = useRef<AbortController | null>(null);
   const busy = progress !== null;
   const [withMeds, setWithMeds] = useState(false);
   const [pw, setPw] = useState('');
@@ -52,10 +55,11 @@ export function ReportPage() {
 
   async function pdf(): Promise<File | null> {
     if (!anyData) { setMsg(E.none); return null; }
+    abort.current = new AbortController();
     setProgress(0); setMsg('');
-    try { return new File([await reportPdf(report, { onProgress: setProgress })], pdfName(profile), { type: 'application/pdf' }); }
-    catch { setMsg(E.pdfError); return null; }
-    finally { setProgress(null); }
+    try { return new File([await reportPdf(report, { onProgress: setProgress, signal: abort.current.signal })], pdfName(profile), { type: 'application/pdf' }); }
+    catch (e) { setMsg(e instanceof DOMException && e.name === 'AbortError' ? E.pdfCancelled : E.pdfError); return null; }
+    finally { setProgress(null); abort.current = null; }
   }
   async function save() { const file = await pdf(); if (file) download(file.name, file); }
   async function share() {
@@ -75,43 +79,44 @@ export function ReportPage() {
   }
 
   return (
-    <>
+    <div className="report-page">
+      <ReportTabs />
       {readOnly && (
         <div className="notice notice--ro no-print">
           <p><strong>{t.readOnly.title}</strong> {t.readOnly.body}</p>
           <a className="btn" href="./">{t.readOnly.open}</a>
         </div>
       )}
-      <article className="report-sheet" aria-labelledby="pageTitle">
-        <header className="report-sheet__head">
-          <p className="report-sheet__app"><img src="./icon.svg" alt="" width="24" height="24" />Cuidado Todo Dia</p>
-          <h1 id="pageTitle">{report.title}</h1>
-          <p className="muted no-print">{R.pageIntro}</p>
-          <dl className="report-meta">
-            {report.meta.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          </dl>
-        </header>
-
-        <div className="report-tools no-print">
-          <PeriodSelect value={periodo} onChange={(p) => setFilters({ ...filters, periodo: p })} />
-          <div className="row">
-            <button className="btn btn--primary" type="button" onClick={() => void save()} disabled={busy} aria-busy={busy}><Icon name="download" />{busy ? E.pdfProgress(progress) : E.pdf}</button>
-            {shareable && <button className="btn" type="button" onClick={() => void share()} disabled={busy}><Icon name="share" />{R.sharePdf}</button>}
-            <button className="btn" type="button" onClick={() => window.print()}><Icon name="print" />{t.history.print}</button>
-            {!readOnly && <button className="btn" type="button" onClick={() => void link()}><Icon name="link" />{E.link}</button>}
-          </div>
-          {!readOnly && !!profile.meds?.length && (
-            <label className="check small"><input type="checkbox" checked={withMeds} onChange={(e) => setWithMeds(e.target.checked)} />{E.linkMeds}</label>
-          )}
-          {!readOnly && (
+      <section className="report-tools no-print" aria-label={R.actions}>
+        <PeriodSelect value={periodo} onChange={(p) => setFilters({ ...filters, periodo: p })} />
+        <button className="btn btn--primary" type="button" onClick={() => void save()} disabled={busy} aria-busy={busy}><Icon name="download" />{busy ? E.pdfProgress(progress) : E.pdf}</button>
+        {busy && <button className="btn" type="button" onClick={() => abort.current?.abort()}>{E.cancel}</button>}
+        {shareable && <button className="btn" type="button" onClick={() => void share()} disabled={busy}><Icon name="share" />{R.sharePdf}</button>}
+        <button className="btn" type="button" onClick={() => window.print()}><Icon name="print" />{t.history.print}</button>
+        {!readOnly && (
+          <Fold id="reportLink" label={R.linkTitle}>
+            {!!profile.meds?.length && (
+              <label className="check small"><input type="checkbox" checked={withMeds} onChange={(e) => setWithMeds(e.target.checked)} />{E.linkMeds}</label>
+            )}
             <div className="field">
               <label htmlFor="reportPw">{E.linkPassword}</label>
               <input type="password" id="reportPw" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" aria-describedby="reportPwHelp" />
               <p id="reportPwHelp" className="help">{E.linkPasswordHelp}</p>
             </div>
-          )}
-          <p className="help" aria-live="polite">{msg}</p>
-        </div>
+            <button className="btn" type="button" onClick={() => void link()}><Icon name="link" />{E.link}</button>
+          </Fold>
+        )}
+        <p className="help" aria-live="polite">{msg}</p>
+      </section>
+      <article className="report-sheet" aria-labelledby="pageTitle">
+        <header className="report-sheet__head">
+          <p className="report-sheet__app"><img src="./icon.svg" alt="" width="24" height="24" />Cuidado Todo Dia</p>
+          <h1 id="pageTitle" tabIndex={-1}>{report.title}</h1>
+          <p className="muted small no-print">{R.pageIntro}</p>
+          <dl className="report-meta">
+            {report.meta.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        </header>
 
         {report.sections.map((sec) => (
           <section key={sec.id} className="report-sec" aria-labelledby={`rep-${sec.id}`}>
@@ -139,6 +144,6 @@ export function ReportPage() {
         ))}
         <p className="report-sheet__foot small">{report.footer}</p>
       </article>
-    </>
+    </div>
   );
 }

@@ -75,7 +75,7 @@ describe('próxima dose', () => {
   const [m] = cleanMeds([{ id: 'a', name: 'Losartana', times: ['08:00', '20:00'] }]);
   it('pega o próximo horário sem registro e conta os minutos', () => {
     const n = nextDose([m], [], new Date(2026, 11, 12, 17, 45))!;
-    expect([n.time, n.days, n.minutes, n.missed]).toEqual(['20:00', 0, 135, 1]);
+    expect([n.time, n.days, n.minutes]).toEqual(['20:00', 0, 135]);
   });
   it('dose já registrada é pulada; depois da última do dia, vai para amanhã', () => {
     const logs = cleanMedLogs([{ medId: 'a', medName: 'Losartana', date: '2026-12-12', time: '20:00', status: 'taken', at: '2026-12-12T20:01' }]);

@@ -102,13 +102,11 @@ export function adherence(meds: Med[], logs: MedLog[], from: string, to: string,
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * The next dose not yet logged (today from now on, then the next 7 days), with the minutes until it, and how many
- * of today's earlier doses still have no record. Null when nothing is scheduled.
+ * The next dose not yet logged (today from now on, then the next 7 days), with the minutes until it.
+ * Null when nothing is scheduled.
  */
 export function nextDose(meds: Med[], logs: MedLog[], now: Date) {
   const done = new Set(logs.map((l) => l.id)), hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const today = ymd(now);
-  const missed = meds.flatMap((m) => dosesOn(m, today).filter((t) => t < hhmm && !done.has(logId(m.id, today, t)))).length;
   for (let k = 0; k <= 7; k++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), date = ymd(d);
     const due = meds.flatMap((m) => dosesOn(m, date).filter((t) => (k > 0 || t >= hhmm) && !done.has(logId(m.id, date, t))).map((time) => ({ med: m, time })))
@@ -116,8 +114,8 @@ export function nextDose(meds: Med[], logs: MedLog[], now: Date) {
     if (due) {
       const [h, mi] = due.time.split(':').map(Number);
       const minutes = Math.round((+new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi) - +new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes())) / 60000);
-      return { ...due, date, days: k, minutes, missed };
+      return { ...due, id: logId(due.med.id, date, due.time), date, days: k, minutes };
     }
   }
-  return missed ? { med: null, time: '', date: '', days: 0, minutes: 0, missed } : null;
+  return null;
 }

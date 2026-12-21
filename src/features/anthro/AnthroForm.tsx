@@ -7,6 +7,7 @@ import { uid } from '@/shared/lib/readings';
 import { useI18n } from '@/shared/i18n';
 import { ForWhom } from '@/features/profiles/ForWhom';
 import { WhenField } from '@/shared/ui/DateField';
+import { Icon } from '@/shared/ui/Icon';
 
 interface Props { onDone: (message: string) => void; onCancel: () => void }
 
@@ -71,8 +72,8 @@ export function AnthroForm({ onDone, onCancel }: Props) {
       </div>
       <p className="help">{A.note}</p>
       <div className="form-actions">
-        <button className="btn btn--primary" type="submit">{A.save}</button>
-        <button className="btn btn--text" type="button" onClick={onCancel}>{A.cancel}</button>
+        <button className="btn btn--primary" type="submit"><Icon name="check" />{A.save}</button>
+        <button className="btn" type="button" onClick={onCancel}>{A.cancel}</button>
       </div>
     </form>
   );

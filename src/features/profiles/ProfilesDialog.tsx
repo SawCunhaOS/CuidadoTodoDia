@@ -7,25 +7,26 @@ import { uid, type Profile } from '@/shared/lib/readings';
 
 interface Props {
   profiles: Profile[];
-  onChange: (id: string, patch: Partial<Profile>) => void; onDelete: (id: string) => void; onCreate: (p: Profile) => void; onClose: () => void;
+  onChange: (id: string, patch: Partial<Profile>) => void; onDelete: (id: string) => void; onCreate: (p: Profile) => void;
+  /** a new person was created and is now the active one */ onSaved: () => void;
 }
 
-export function ProfilesDialog({ profiles, onChange, onDelete, onCreate, onClose }: Props) {
+/** Names, dates and health details save as each field is left; only the new-profile row is a form with a button. */
+export function ProfilesDialog({ profiles, onChange, onDelete, onCreate, onSaved }: Props) {
   const { t } = useI18n();
   const [invalid, setInvalid] = useState(false);
-  const [created, setCreated] = useState(0);
   function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const fm = e.currentTarget, fd = new FormData(fm), name = field(fd, 'name').trim(), birth = field(fd, 'birth');
     if (!name) { setInvalid(true); (fm.elements.namedItem('name') as HTMLInputElement).focus(); return; }
     setInvalid(false);
     onCreate({ id: uid(), name, birth: ageOf(birth) ? birth : '', records: [] });
-    setCreated((n) => n + 1); // remount the empty form
+    onSaved();
   }
   return (
     <>
-      <h2 id="dlgProfilesTitle">{t.profiles.title}</h2>
-      <div className="stack">
+      <h2 id="sheetTitle" tabIndex={-1}>{t.profiles.manage}</h2>
+      <div className="stack" data-autosave>
         {profiles.map((p) => (
           <div className="profile-row" key={p.id}>
             <div className="field">
@@ -42,12 +43,11 @@ export function ProfilesDialog({ profiles, onChange, onDelete, onCreate, onClose
           </div>
         ))}
       </div>
-      <form className="profile-row profile-row--new" key={created} onSubmit={create} noValidate>
+      <form className="profile-row profile-row--new" onSubmit={create} noValidate>
         <div className="field"><label htmlFor="npName">{t.profiles.newProfile}</label><input type="text" id="npName" name="name" placeholder={t.profiles.placeholder} maxLength={40} required aria-invalid={invalid || undefined} /></div>
         <div className="field"><label htmlFor="npBirth">{t.profiles.birth}</label><DateField id="npBirth" name="birth" /></div>
         <button className="btn" type="submit">{t.profiles.create}</button>
       </form>
-      <div className="dialog-actions"><button className="btn" type="button" onClick={onClose}>{t.profiles.close}</button></div>
     </>
   );
 }

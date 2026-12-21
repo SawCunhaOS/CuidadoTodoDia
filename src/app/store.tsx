@@ -5,19 +5,29 @@ import { annulIn } from '@/shared/lib/readings';
 import { needsSigning, signProfile } from '@/shared/lib/signing';
 import { useI18n } from '@/shared/i18n';
 import type { Profile, Reading } from '@/shared/lib/readings';
-import { createAppStore, newState, restore, type AppState, type Boot, type Engine } from '@/shared/lib/storage';
+import { askPersist, createAppStore, newState, restore, type AppState, type Boot, type Engine } from '@/shared/lib/storage';
 import { parseShare } from '@/features/exports/lib/share';
 
 export type Mode = 'light' | 'dark';
+/** What was just saved, said on the page it happened on; `hypo` stays until dismissed. */
+export interface Flash { text: string; hypo?: boolean; undo?: () => void }
+
+/* the system bar matches the top of the app: --color-paper in each mode (also in index.html) */
+const BAR: Record<Mode, string> = { light: '#faf7ef', dark: '#080f0c' };
+/** An open dialog, or a form marked data-hold, belongs to the person on screen: nobody else may take their place. */
+const formOpen = () => !!document.querySelector('dialog[open], [data-hold]');
 
 interface Store {
   state: AppState; profile: Profile; age: Age | null; scheme: Scheme;
   readOnly: boolean; engine: Engine; storageOk: boolean; nearFull: boolean; now: Date; mode: Mode; justSaved: string | null;
-  toggleMode: () => void;
+  flash: (Flash & { path: string; profileId: string }) | null;
+  /** the person a tapped reminder was for, while a form of someone else is open */
+  reminderFor: Profile | null;
+  toggleMode: () => void; say: (f: Flash | null) => void; dismissReminder: () => void;
   selectProfile: (id: string) => void; patchProfile: (id: string, patch: Partial<Profile>) => void;
   createProfile: (p: Profile) => void; deleteProfile: (id: string) => void; restoreProfile: (p: Profile) => string;
   saveReading: (r: Reading) => string;
-  /** marks a glucose or weight entry as just saved, so Today can show where it landed */
+  /** marks an entry as just saved, so Today can show where it landed */
   markSaved: (id: string) => void;
   /** takes an entry out of every list and average, keeping it (and its signature) with the reason */
   annul: (category: Category, id: string, reason: string) => void;
@@ -45,19 +55,26 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
   const [now, setNow] = useState(() => new Date());
   const [mode, setMode] = useState<Mode>(currentMode);
   const [justSaved, setJustSaved] = useState<string | null>(null);
+  const [flash, setFlash] = useState<Store['flash']>(null);
+  const [waiting, setWaiting] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
 
-  // a tapped reminder opens the app on the person it was for: ?perfil= on a fresh start, a message when already open
+  // a tapped reminder opens the app on the person it was for: ?perfil= on a fresh start, a message when already open.
+  // With a form open, the switch waits for the person to accept it: a reading must never land on someone else
   useEffect(() => {
     if (shared) return;
     const pick = (id: unknown) => setState((s) => (s.profiles.some((p) => p.id === id) ? { ...s, activeId: id as string } : s));
     const url = new URL(location.href), id = url.searchParams.get('perfil');
-    if (id) { pick(id); url.searchParams.delete('perfil'); history.replaceState(null, '', url); }
-    const onMsg = (e: MessageEvent) => { if (e.data && typeof e.data === 'object' && 'profile' in e.data) pick((e.data as { profile: unknown }).profile); };
+    if (id) { pick(id); url.searchParams.delete('perfil'); history.replaceState(history.state, '', url); } // the router keeps its position in that state
+    const onMsg = (e: MessageEvent) => {
+      if (!(e.data && typeof e.data === 'object' && 'profile' in e.data)) return;
+      const id = (e.data as { profile: unknown }).profile;
+      if (formOpen()) setWaiting(typeof id === 'string' ? id : null); else pick(id);
+    };
     navigator.serviceWorker?.addEventListener('message', onMsg);
     return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
   }, [shared, setState]);
@@ -65,7 +82,6 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
   const profile = state.profiles.find((p) => p.id === state.activeId) ?? state.profiles[0];
   const age = ageOf(profile.birth, now);
   const scheme = schemeFor(age);
-
 
   // signs new entries in the background; one pass at a time so the chain never forks
   const signing = useRef(false);
@@ -82,17 +98,21 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
     setState((s) => ({ ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, records: fn(p.records) } : p)) }));
 
   const store: Store = {
-    state, profile, age, scheme, readOnly, engine: boot.engine, storageOk, nearFull, now, mode, justSaved,
+    state, profile, age, scheme, readOnly, engine: boot.engine, storageOk, nearFull, now, mode, justSaved, flash,
+    reminderFor: state.profiles.find((p) => p.id === waiting && p.id !== profile.id) ?? null,
 
     toggleMode() {
       const next: Mode = currentMode() === 'dark' ? 'light' : 'dark';
       // set synchronously so charts read the new tokens on the next render
       document.documentElement.dataset.mode = next;
       try { localStorage.setItem('cuidado:mode', next); } catch { /* preference only */ }
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[next]);
       setMode(next);
     },
+    say: (f) => setFlash(f && { ...f, path: location.hash.split('?')[0], profileId: profile.id }),
+    dismissReminder: () => setWaiting(null),
 
-    selectProfile: (id) => setState((s) => ({ ...s, activeId: id })),
+    selectProfile: (id) => { setWaiting(null); setState((s) => ({ ...s, activeId: id })); },
     patchProfile: (id, patch) => setState((s) => ({ ...s, profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
     createProfile: (p) => setState((s) => ({ ...s, activeId: p.id, profiles: [...s.profiles, p] })),
     deleteProfile: (id) => setState((s) => {
@@ -111,11 +131,10 @@ export function StoreProvider({ boot, children }: { boot: Boot; children: ReactN
       return t.exports.restored(p.records.length, p.name);
     },
 
-    markSaved: (id) => { setJustSaved(id); setNow(new Date()); },
+    markSaved: (id) => { setJustSaved(id); setNow(new Date()); void askPersist(); },
     saveReading(r) {
       setRecords(profile.id, (rs) => [...rs, r]);
-      setJustSaved(r.id);
-      setNow(new Date());
+      store.markSaved(r.id);
       return t.form.saved(`${r.sys}/${r.dia}`, t.classes[classifyPA(scheme, r.sys, r.dia).key]);
     },
     annul(category, id, reason) {
