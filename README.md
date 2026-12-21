@@ -14,10 +14,11 @@ Sem cadastro e sem servidor: os dados ficam só no navegador da pessoa. Funciona
 
 | Tela | Conteúdo |
 |---|---|
-| **Hoje** | Primeiro o que falta: doses sem registro, com "Tomei" e "Pulei", o próximo remédio e o lembrete de backup. Depois o dia num só organizador: manhã, tarde e noite reúnem pressão, glicemia e doses do turno. No fim, peso, IMC e cintura/altura. |
+| **Hoje** | Primeiro o que falta: doses sem registro, com "Tomei" e "Pulei", o próximo remédio e avisos de uma linha (consulta, estoque, receita e backup). Depois o dia num só organizador: manhã, tarde e noite reúnem pressão, glicemia e doses do turno. No fim, peso, IMC e cintura/altura. |
 | **Registrar** | Botão em todas as telas: pressão, glicemia, peso ou remédio. Dose marcada mais de 30 minutos depois do horário pergunta a que horas foi tomada. |
-| **Remédios** | Cadastro copiado da receita: nome, concentração, forma, quanto tomar, horários, dias da semana, período e instruções. Não há banco de remédios nem sugestão de dose. Os lembretes ficam em Ajustes, com avisos e agenda do celular (`.ics`). |
+| **Remédios** | Cadastro copiado da receita: nome, concentração, forma, quanto tomar, horários, dias da semana, período e instruções. Não há banco de remédios nem sugestão de dose. Os lembretes ficam em Ajustes, com avisos e agenda do celular (`.ics`). Opcional: estoque ("Restam 12, para cerca de 6 dias"), que baixa a cada dose e volta ao desfazer, e receitas com data, validade e renovação. |
 | **Histórico** | Um tipo por vez (pressão, glicemia, peso, remédios): primeiro a média e o gráfico, depois as medidas por dia, 30 por vez. Filtros e, em "Mais números", médias por turno e por sentimento. |
+| **Consultas** | Próxima consulta, com arquivo de agenda, e as perguntas para o médico, cada uma com a resposta anotada. As abertas entram no fim do relatório. No celular e no tablet fica dentro de Relatório. |
 | **Relatório** | Relatório sem gráficos para a consulta. A página, a impressão e o PDF saem iguais. Também gera um link somente leitura. |
 | **Exportar** | CSV, PDF, WhatsApp, link de leitura, backup JSON e envio ao Google Drive. No celular e no tablet fica dentro de Relatório. |
 
@@ -33,8 +34,8 @@ No primeiro acesso, a tela de boas-vindas explica o app e já pede o perfil. Só
 - **Entrada não confiável** (backup, link) é limpa campo a campo antes de entrar no perfil.
 - **Integridade:** cada registro recebe um código SHA-256 encadeado ao anterior, por tipo. A verificação mostra se algo foi alterado ou apagado fora do app. Não é assinatura digital (ICP-Brasil) e não impede uma falsificação deliberada.
 - **Registros não se editam nem se apagam:** são anulados com motivo, saem das médias e continuam na cadeia de integridade.
-- **Backup:** arquivo JSON com o perfil inteiro, que pode ser restaurado em outro aparelho mantendo a integridade.
-- **Link somente leitura:** os registros do período vão comprimidos na própria URL, com um código de pacote (primeiros 8 caracteres do SHA-256). Os medicamentos só vão se a pessoa marcar a opção. Com senha (opcional, mínimo de 8 caracteres), o conteúdo vai cifrado (AES-GCM, chave PBKDF2-SHA-256 com 600 mil iterações) e o site pede a senha antes de abrir; a senha deve ir por outro canal.
+- **Backup:** arquivo JSON com o perfil inteiro (inclusive estoque, receitas, consultas e perguntas), que pode ser restaurado em outro aparelho mantendo a integridade.
+- **Link somente leitura:** os registros do período vão comprimidos na própria URL, com um código de pacote (primeiros 8 caracteres do SHA-256). Os medicamentos só vão se a pessoa marcar a opção; estoque, receitas, consultas e perguntas nunca vão. Com senha (opcional, mínimo de 8 caracteres), o conteúdo vai cifrado (AES-GCM, chave PBKDF2-SHA-256 com 600 mil iterações) e o site pede a senha antes de abrir; a senha deve ir por outro canal.
 - **Proteção dos dados:** depois do primeiro registro, o app pede ao navegador para não apagar os dados na limpeza automática (ele pode recusar). Com 10 registros ou mais e sem backup há mais de 30 dias, a tela Hoje lembra de fazer um.
 - **Google Drive:** opcional, com o escopo `drive.file` (o app só vê os arquivos que ele mesmo criou).
 - **Privacidade (LGPD):** dados de saúde são sensíveis. Como tudo fica no aparelho, quem decide o que compartilhar é a própria pessoa.
@@ -60,7 +61,7 @@ Detalhes e justificativas em `docs/plano-melhorias-clinicas.md` e `docs/plano-cu
 
 ## Como foi validado
 
-- **Testes automatizados (Vitest, 134 testes):** limites clínicos de pressão, glicemia, IMC e MRPA; turnos (a noite atravessa a meia-noite); montagem do dia, doses sem registro e hora da dose; lembrete de backup; folhas na URL; filtros; doses do dia, próximo remédio e adesão; integridade SHA-256, anulação e restauração de backup; link de leitura; formatos de data nos três idiomas; conteúdo do relatório.
+- **Testes automatizados (Vitest, 158 testes):** limites clínicos de pressão, glicemia, IMC e MRPA; turnos (a noite atravessa a meia-noite); montagem do dia, doses sem registro e hora da dose; lembrete de backup; folhas na URL; estoque, receitas, consultas e perguntas; filtros; doses do dia, próximo remédio e adesão; integridade SHA-256, anulação e restauração de backup; link de leitura; formatos de data nos três idiomas; conteúdo do relatório.
 - **Volume:** teste com 10 anos de dados (cerca de 11 mil medições de pressão, 14,5 mil glicemias e 7 mil doses). Filtrar, agrupar, montar o relatório e gerar o CSV levam menos de 1 s; assinar e verificar cerca de 32 mil registros fica abaixo de 10 s.
 - **Ids únicos:** teste que cria 100 mil ids de uma vez e exige que nenhum se repita.
 - **Tipos e lint:** TypeScript estrito e ESLint com checagem de tipos, sem APIs depreciadas.
