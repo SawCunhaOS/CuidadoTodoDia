@@ -14,11 +14,14 @@ Sem cadastro e sem servidor: os dados ficam só no navegador da pessoa. Funciona
 
 | Tela | Conteúdo |
 |---|---|
-| **Hoje** | Próximo remédio e o tempo que falta; botões para registrar pressão, glicemia, peso ou dose; cartões por turno (manhã, tarde e noite) para pressão e glicemia; cartões de peso, IMC e cintura/altura; doses de hoje. |
-| **Remédios** | Cadastro copiado da receita: nome, concentração, forma, quanto tomar, horários, dias da semana, período e instruções. Não há banco de remédios nem sugestão de dose. Os lembretes ficam no botão Lembretes, com avisos e agenda do celular (`.ics`). |
-| **Histórico** | Uma aba por tipo (pressão, glicemia, peso, medicamentos), com filtros, gráficos com médias semanais ou mensais e tabelas paginadas. |
+| **Hoje** | Primeiro o que falta: doses sem registro, com "Tomei" e "Pulei", o próximo remédio e o lembrete de backup. Depois o dia num só organizador: manhã, tarde e noite reúnem pressão, glicemia e doses do turno. No fim, peso, IMC e cintura/altura. |
+| **Registrar** | Botão em todas as telas: pressão, glicemia, peso ou remédio. Dose marcada mais de 30 minutos depois do horário pergunta a que horas foi tomada. |
+| **Remédios** | Cadastro copiado da receita: nome, concentração, forma, quanto tomar, horários, dias da semana, período e instruções. Não há banco de remédios nem sugestão de dose. Os lembretes ficam em Ajustes, com avisos e agenda do celular (`.ics`). |
+| **Histórico** | Um tipo por vez (pressão, glicemia, peso, remédios): primeiro a média e o gráfico, depois as medidas por dia, 30 por vez. Filtros e, em "Mais números", médias por turno e por sentimento. |
 | **Relatório** | Relatório sem gráficos para a consulta. A página, a impressão e o PDF saem iguais. Também gera um link somente leitura. |
-| **Exportar** | CSV, PDF, WhatsApp, link de leitura, backup JSON e envio ao Google Drive. |
+| **Exportar** | CSV, PDF, WhatsApp, link de leitura, backup JSON e envio ao Google Drive. No celular e no tablet fica dentro de Relatório. |
+
+Celular e tablet usam a mesma versão, com cara de app: barra inferior e formulários que sobem de baixo. O computador tem a sua: navegação lateral, os três turnos em grade e formulários num painel à direita.
 
 No primeiro acesso, a tela de boas-vindas explica o app e já pede o perfil. Só o nome é obrigatório; data de nascimento, altura, situação da glicose e estado clínico (a partir de 60 anos) são opcionais e podem ser mudados depois em Perfis.
 
@@ -32,6 +35,7 @@ No primeiro acesso, a tela de boas-vindas explica o app e já pede o perfil. Só
 - **Registros não se editam nem se apagam:** são anulados com motivo, saem das médias e continuam na cadeia de integridade.
 - **Backup:** arquivo JSON com o perfil inteiro, que pode ser restaurado em outro aparelho mantendo a integridade.
 - **Link somente leitura:** os registros do período vão comprimidos na própria URL, com um código de pacote (primeiros 8 caracteres do SHA-256). Os medicamentos só vão se a pessoa marcar a opção. Com senha (opcional, mínimo de 8 caracteres), o conteúdo vai cifrado (AES-GCM, chave PBKDF2-SHA-256 com 600 mil iterações) e o site pede a senha antes de abrir; a senha deve ir por outro canal.
+- **Proteção dos dados:** depois do primeiro registro, o app pede ao navegador para não apagar os dados na limpeza automática (ele pode recusar). Com 10 registros ou mais e sem backup há mais de 30 dias, a tela Hoje lembra de fazer um.
 - **Google Drive:** opcional, com o escopo `drive.file` (o app só vê os arquivos que ele mesmo criou).
 - **Privacidade (LGPD):** dados de saúde são sensíveis. Como tudo fica no aparelho, quem decide o que compartilhar é a própria pessoa.
 
@@ -56,11 +60,11 @@ Detalhes e justificativas em `docs/plano-melhorias-clinicas.md` e `docs/plano-cu
 
 ## Como foi validado
 
-- **Testes automatizados (Vitest, 107 testes):** limites clínicos de pressão, glicemia, IMC e MRPA; turnos (a noite atravessa a meia-noite); filtros; doses do dia, próximo remédio e adesão; integridade SHA-256, anulação e restauração de backup; link de leitura; formatos de data nos três idiomas; conteúdo do relatório.
+- **Testes automatizados (Vitest, 134 testes):** limites clínicos de pressão, glicemia, IMC e MRPA; turnos (a noite atravessa a meia-noite); montagem do dia, doses sem registro e hora da dose; lembrete de backup; folhas na URL; filtros; doses do dia, próximo remédio e adesão; integridade SHA-256, anulação e restauração de backup; link de leitura; formatos de data nos três idiomas; conteúdo do relatório.
 - **Volume:** teste com 10 anos de dados (cerca de 11 mil medições de pressão, 14,5 mil glicemias e 7 mil doses). Filtrar, agrupar, montar o relatório e gerar o CSV levam menos de 1 s; assinar e verificar cerca de 32 mil registros fica abaixo de 10 s.
 - **Ids únicos:** teste que cria 100 mil ids de uma vez e exige que nenhum se repita.
 - **Tipos e lint:** TypeScript estrito e ESLint com checagem de tipos, sem APIs depreciadas.
-- **Interface:** conferida no navegador em computador (1280 px) e celular (390 px), nos modos claro e escuro, com auditoria de acessibilidade e de estilo.
+- **Interface:** conferida no Chrome, de 320 a 1440 px, com toque e com mouse, em retrato e paisagem, nos modos claro e escuro e nos três idiomas: contraste, alvos de 44 px, teclado, zoom de 200%, impressão e perda de rascunho.
 - **Integração contínua:** cada push e cada pull request rodam lint, testes e build no GitHub Actions.
 
 ## Desenvolvimento
