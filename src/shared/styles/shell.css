@@ -18,10 +18,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: star
 .nav { position: fixed; inset: auto 0 0; z-index: var(--z-bar); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 max(env(safe-area-inset-right), (100% - 40rem) / 2) env(safe-area-inset-bottom) max(env(safe-area-inset-left), (100% - 40rem) / 2); background: var(--color-surface); border-top: 1px solid var(--color-rule); }
 .nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); min-width: 0; padding: 0; border: 0; background: transparent; color: var(--color-muted); font: 500 var(--text-xs)/1.2 var(--font-body); text-align: center; text-decoration: none; cursor: pointer; }
 .nav > a[data-within] { display: none; }
-.nav > a[aria-current="page"], .nav > a[data-holds] { color: var(--color-accent); font-weight: 600; }
+.nav > a[aria-current="page"], .nav > a[data-holds] { color: var(--color-accent-text); font-weight: 600; }
 .nav > a.pending { color: var(--color-ink); }
 .nav > :focus-visible { outline-offset: -3px; }
-.nav__register { color: var(--color-accent) !important; font-weight: 600 !important; }
+.nav__register { color: var(--color-accent-text) !important; font-weight: 600 !important; }
 .nav__plus { display: grid; place-items: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 18px; background: var(--color-accent); color: var(--color-accent-ink); box-shadow: var(--shadow-float); }
 
 /* what was just saved, above the bar, until dismissed */
