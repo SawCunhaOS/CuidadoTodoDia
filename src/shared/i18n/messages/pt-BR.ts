@@ -218,7 +218,7 @@ export const ptBR = {
   },
   classes: {
     normal: 'Normal', elevated: 'Elevada', prehypertension: 'Pré-hipertensão',
-    has1: 'HAS estágio 1', has2: 'HAS estágio 2', has3: 'HAS estágio 3',
+    has1: 'Hipertensão estágio 1', has2: 'Hipertensão estágio 2', has3: 'Hipertensão estágio 3',
     onTarget: 'Na meta', aboveTarget: 'Acima da meta', lowForAge: 'PAS baixa para a idade',
     pedAbove: 'Acima do esperado', pedBelow: 'Abaixo do esperado', pedExpected: 'Esperada',
   },

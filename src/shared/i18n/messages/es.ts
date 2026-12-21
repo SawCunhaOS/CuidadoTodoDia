@@ -218,7 +218,7 @@ export const es: Messages = {
   },
   classes: {
     normal: 'Normal', elevated: 'Elevada', prehypertension: 'Prehipertensión',
-    has1: 'HTA estadio 1', has2: 'HTA estadio 2', has3: 'HTA estadio 3',
+    has1: 'Hipertensión estadio 1', has2: 'Hipertensión estadio 2', has3: 'Hipertensión estadio 3',
     onTarget: 'En meta', aboveTarget: 'Por encima de la meta', lowForAge: 'Sistólica baja para la edad',
     pedAbove: 'Por encima de lo esperado', pedBelow: 'Por debajo de lo esperado', pedExpected: 'Esperada',
   },

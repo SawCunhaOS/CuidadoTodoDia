@@ -37,7 +37,7 @@ export function classifyGlucose(value: number, moment: GlucoseMoment, mode: Diab
     const range = GLUCOSE.targets[group][moment];
     if (!range) return { key: 'none', sev: null, range: null };
     if (value < range[0]) return { key: 'belowTarget', sev: 'low', range };
-    if (value > range[1]) return { key: 'aboveTarget', sev: 2, range };
+    if (value > range[1]) return { key: 'aboveTarget', sev: 1, range }; // same words and colour as blood pressure above target
     return { key: 'inTarget', sev: 0, range };
   }
   if (moment !== 'fasting') return { key: 'none', sev: null, range: null };

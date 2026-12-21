@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyGlucose, cleanGlucose, shareInRange, targetGroup } from './glucose';
+import { SCHEMES, classifyPA } from './clinical';
 import { adequateWeight, bmiOf, classifyBmi, classifyWhtr, cleanAnthro } from './anthro';
 
 const k = (v: number, m: Parameters<typeof classifyGlucose>[1], mode?: 'monitoring' | 'treatment', g: Parameters<typeof classifyGlucose>[3] = 'adult') => classifyGlucose(v, m, mode, g).key;
@@ -18,6 +19,9 @@ describe('glicemia (SBD)', () => {
     expect(k(126, 'fasting')).toBe('refHigh');
     expect(k(190, 'postMeal')).toBe('none');
     expect(k(250, 'random', 'monitoring')).toBe('none');
+  });
+  it('acima da meta tem a mesma gravidade (e cor) da pressão acima da meta', () => {
+    expect(classifyGlucose(131, 'fasting', 'treatment', 'adult').sev).toBe(classifyPA(SCHEMES.idoso, 135, 78).sev);
   });
   it('em tratamento: metas por momento e por grupo', () => {
     expect(k(130, 'fasting', 'treatment')).toBe('inTarget');
