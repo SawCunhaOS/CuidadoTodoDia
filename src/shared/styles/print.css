@@ -1,0 +1,7 @@
+/* Paper: no app chrome, no controls. Loaded last, for print only (see index.css). */
+.bar, .tray, .filters, #exportar, .td-actions-cell, .td-actions, .notice:not(.notice--ro), .no-print, footer { display: none !important; }
+.print-only { display: block; }
+tr, .section-head { break-inside: avoid; }
+.report-sheet { max-width: none; padding: 0; box-shadow: none; }
+.report-sec { break-inside: auto; }
+.report-sec > h2, .report-table h3 { break-after: avoid; }
