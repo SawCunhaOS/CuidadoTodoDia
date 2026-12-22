@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "effectcraft": {
+      "command": "/usr/bin/effectcraft-cli",
+      "args": [
+        "mcp",
+        "--headless",
+        "--automation-read-root", "${CLAUDE_PROJECT_DIR:-.}/video",
+        "--automation-write-root", "${CLAUDE_PROJECT_DIR:-.}/video/work",
+        "--automation-write-root", "${CLAUDE_PROJECT_DIR:-.}/video/out"
+      ]
+    },
+    "soundcraft": {
+      "command": "/usr/bin/soundcraft-cli",
+      "args": [
+        "mcp",
+        "--automation-read-root", "${CLAUDE_PROJECT_DIR:-.}/video",
+        "--automation-write-root", "${CLAUDE_PROJECT_DIR:-.}/video/work",
+        "--automation-write-root", "${CLAUDE_PROJECT_DIR:-.}/video/out"
+      ]
+    },
+    "filmcraft": {
+      "command": "/usr/bin/filmcraft-cli",
+      "args": ["mcp"]
+    }
+  }
+}
