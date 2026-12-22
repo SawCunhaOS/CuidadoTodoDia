@@ -30,3 +30,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# Vídeos: arquivos de trabalho e exportações ficam só na máquina
+video/work/*
+video/out/*
+!video/work/.gitkeep
+!video/out/.gitkeep
