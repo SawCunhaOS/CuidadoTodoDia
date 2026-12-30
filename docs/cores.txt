@@ -30,3 +30,15 @@ Paleta: combinação nº 294 de "A Dictionary of Color Combinations", de Sanzo W
 - Selos de classificação: cores próprias, não vêm do livro. Cada nível fica um degrau de luminosidade longe do vizinho, para quem tem daltonismo
 
 Cor de turno indica horário, nunca gravidade. Todo selo leva texto: alguns pares continuam próximos ("Acima da meta" e Tarde; Manhã e Tarde).
+
+
+---
+Atualização de 30/12/2026 (versão 1.4.2)
+
+Modo escuro: Manhã e Tarde deixam de usar as mesmas cores do modo claro. Ajuste dos tons do livro, para não ofuscar em tela escura:
+
+- Manhã: #d8cfa4
+- Tarde: #d7974c
+- Noite: #1e293b, sem mudança
+
+Janelas ficam mais claras que a página, e os campos mais claros que a janela, porque sombra não aparece em fundo escuro.

@@ -2,7 +2,7 @@
  * nav: app = one top line and a bottom bar with Register at its centre; desktop = sidebar · signature: the day's pill organiser, three shift compartments holding pressure, glucose and doses · states: empty, filtered-empty, error, read-only · dose: white + night
  * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · modes: light+dark · data: user's own · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, a long single page; ordered by daily use (register, today, reference) before analysis and export */
-/* Note: shift cards use the time of day (morning yellow, afternoon orange, night navy), same in light and dark mode, per docs/cores.txt, flat; the reading sits straight on the shift colour (no inner card, no stamp) */
+/* Note: shift cards use the time of day (morning yellow, afternoon orange, night navy), softer in dark mode, per docs/cores.txt, flat; the reading sits straight on the shift colour (no inner card, no stamp) */
 /* Note: theme do-not "never red or amber" set aside for BP classification badges only; clinical severity (SBC 2025) must read at a glance, and every badge also carries its text */
 /* waive 74: the night shift navy (#1e293b, #0f172a, #f8fafc) is the owner's own spec in docs/cores.txt, not a framework default */
 
@@ -24,7 +24,7 @@
   --color-accent-text: oklch(39% 0.1 162); /* green words: 7:1 on paper; the button keeps --color-accent */
   --color-focus: oklch(45% 0.14 160);
   --color-error: oklch(50% 0.17 27);
-  /* shifts: background, text and quieter text; same in light and dark mode. Morning and afternoon: Sulpher Yellow and Cream Yellow of combination 294, Sanzo Wada, print tone, led by the brand green */
+  /* shifts: background, text and quieter text; dark mode softens morning and afternoon below. Morning and afternoon: Sulpher Yellow and Cream Yellow of combination 294, Sanzo Wada, print tone, led by the brand green */
   --turno-manha: #f5ecc2; --turno-manha-ink: #1a1d1a; --turno-manha-ink-2: #1a1d1a; --turno-manha-line: #8a7420; /* yellow alone fades into the paper */
   --turno-tarde: #fdbf68; --turno-tarde-ink: #1a1d1a; --turno-tarde-ink-2: #1a1d1a;
   --turno-noite: #1e293b; --turno-noite-ink: #f8fafc; --turno-noite-ink-2: #c3d0e2;
@@ -48,12 +48,14 @@
 @media screen {
   [data-mode="dark"] {
     color-scheme: dark;
-    --color-paper: oklch(16% 0.012 170); --color-paper-2: oklch(19.5% 0.014 170); --color-paper-3: oklch(23% 0.018 170);
-    --color-surface: oklch(19.5% 0.014 170);
+    --color-paper: oklch(16% 0.012 170); --color-paper-2: oklch(21% 0.016 170); --color-paper-3: oklch(26.5% 0.02 170);
+    --color-surface: oklch(22.5% 0.017 170);
     --color-ink: oklch(95% 0.01 160); --color-ink-2: oklch(86% 0.014 160); --color-muted: oklch(80% 0.018 165);
     --color-rule: oklch(32% 0.02 165); --color-line: oklch(56% 0.02 165);
     --color-accent: oklch(74% 0.115 160); --color-accent-deep: oklch(58% 0.1 162); --color-accent-soft: oklch(34% 0.06 160); --color-accent-ink: oklch(16% 0.02 165);
-    --color-accent-text: var(--color-accent); --turno-manha-line: transparent;
+    --color-accent-text: var(--color-accent);
+    /* large light areas glare on a dark screen: same hues, a step darker */
+    --turno-manha: oklch(85% 0.058 97.3); --turno-manha-line: transparent; --turno-tarde: oklch(72.5% 0.12 68);
     --color-focus: oklch(74% 0.12 160);
     --color-error: oklch(75% 0.125 27);
     --sev-low-bg: oklch(45.9% 0.063 257.1); --sev-low-ink: oklch(96.5% 0.012 255.5);
@@ -64,5 +66,11 @@
     --sev-4-bg: oklch(95.1% 0.025 29.9); --sev-4-ink: oklch(35.5% 0.146 29.2);
     --chart-sys: oklch(80% 0.1 160); --chart-dia: oklch(64.2% 0.085 255.7); --chart-bpm: oklch(84.4% 0.126 73.9); --chart-ref: oklch(60% 0.02 165);
     --shadow-float: 0 6px 14px -4px oklch(8% 0.02 165 / 0.8);
+    --backdrop: oklch(0% 0 0 / 0.65);
+  }
+  /* shadows vanish on a dark screen, so what is on top gets lighter: page, dialog, field */
+  [data-mode="dark"] dialog {
+    --color-paper: oklch(23.5% 0.017 170); --color-surface: oklch(29% 0.02 170); --color-paper-3: oklch(33% 0.023 170);
+    --color-rule: oklch(38% 0.02 165); --color-line: oklch(62% 0.02 165);
   }
 }
